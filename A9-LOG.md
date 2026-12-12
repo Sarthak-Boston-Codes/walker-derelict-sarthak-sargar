@@ -44,3 +44,14 @@ Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Clau
 - Every "(verify)" checked against `b55976e`; findings in the brief's dated revision "2026-12-12 — reference check". Main points: the zombie already has an enum (`RISING, CHASE, WINDUP, RECOVER, DEAD`) but no notice stage; there is no single attack range (per-type `reach` 1.35 / 1.2 m) and the swing cycle is `windup + 0.9` s; only the ambush squad starts `IDLE`; F3 is free; the decision tick can delay a swing by up to 0.1 s, so the pins carry that one tolerance.
 - A temporary probe (`godot/tests/_probe/probe_clear.gd`, not committed) found obstacle-free strips for distance tests: Control Room z = −12, x −9 … 9 (18 m), Assembly Hall z = 2, x 11 … 31 (20 m).
 - Committed alone: `834cfd2` "A9 CHANGE-BRIEF (Claude)". Nothing was built before it.
+
+## Phase 2 — CLAUDE.md (2026-12-12)
+
+- CLAUDE.md retitled for A9: the technique, the check commands for `godot/`, `teach/starter/` and `teach/solution/`, the ownership line for tutorial prose / objectives / exercise designs, A9 authorship and A9 pending checks. Committed alone: `554bbe0`.
+
+## Phase 3 — pins (2026-12-12)
+
+- `godot/tests/test_pins_zombie.gd`: observable behaviour of wave-spawned zombies on the unmodified code (A chase starts when the 0.7 s rise ends; B first hit windup after coming within `reach`, from within `reach + 0.45`; C hit cadence with the player pressing in by real input (A key); D 4 / 2 hits kill, same-frame removal, no damage or chase after death, freed within 5.2 s). It never reads the zombie's enum, so it runs unchanged after the FSM.
+- The only tolerance beyond frame slack is the brief's one decision interval (0.1 s) on swing onset and swing gap (brief revision 2026-12-12).
+- Results before the FSM, 28 PASS each: 30 fps exit 0, 60 fps exit 0, 144 fps exit 0 (`docs/evidence/a9/pins_before/`). Measured today: rise ends and movement starts at 0.717 s; first hit 0.517 s (shambler) / 0.267 s (runner) after reach; gaps 1.433 s / 1.183 s (cycle + 2 physics frames); corpse freed at 4.92 s.
+- Physics runs at 60 Hz at every `--fixed-fps` (delta 0.016667 s at 30, 60 and 144); only the process delta changes.

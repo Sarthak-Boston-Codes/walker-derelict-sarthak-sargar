@@ -1,0 +1,55 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+== test_pins_zombie ==
+  physics delta 0.016667 s, process delta 0.016667 s
+
+-- A chase starts at spawn (shambler) --
+PASS A shambler does not move while rising (max drift 0.000 m in 0.70 s)
+PASS A shambler starts moving when the rise ends (0.717 s after spawn; rise 0.70 s)
+PASS A shambler closes in after the rise (10.00 m -> 8.86 m in 0.6 s)
+
+-- B attack range and onset (shambler) --
+PASS B shambler reaches the player and hits (reach at frame 126, hit at [157])
+PASS B shambler first hit 0.517 s after coming within reach 1.35 m (window 0.483 .. 0.633 s)
+PASS B shambler hits only from within reach + 0.45 m (1.34 m at the hit)
+
+-- C attack cadence (shambler) --
+  3 hits in 5 s, gaps ["1.433", "1.433"]
+PASS C shambler lands at least 3 hits in 5 s against a player pressing in (3)
+PASS C shambler hits are 1.40 s apart (windup 0.50 + recover 0.9), each gap in 1.383 .. 1.533 s
+
+-- D death (shambler) --
+PASS D shambler survives 3 hit(s)
+PASS D shambler: hit 4 kills it on the same frame (out of group, died x1, kills +1)
+PASS D shambler: a dead zombie does no damage to an adjacent player (0 hits)
+PASS D shambler: a dead zombie does not chase (moved 0.58 m, the topple slide is 0.6 m)
+PASS D shambler: the corpse is freed 4.92 s after death (topple 0.45 + 3.0 + sink 1.5)
+
+-- A chase starts at spawn (runner) --
+PASS A runner does not move while rising (max drift 0.000 m in 0.70 s)
+PASS A runner starts moving when the rise ends (0.717 s after spawn; rise 0.70 s)
+PASS A runner closes in after the rise (10.00 m -> 7.36 m in 0.6 s)
+
+-- B attack range and onset (runner) --
+PASS B runner reaches the player and hits (reach at frame 81, hit at [97])
+PASS B runner first hit 0.267 s after coming within reach 1.20 m (window 0.233 .. 0.383 s)
+PASS B runner hits only from within reach + 0.45 m (1.14 m at the hit)
+
+-- C attack cadence (runner) --
+  4 hits in 5 s, gaps ["1.183", "1.183", "1.183"]
+PASS C runner lands at least 3 hits in 5 s against a player pressing in (4)
+PASS C runner hits are 1.15 s apart (windup 0.25 + recover 0.9), each gap in 1.133 .. 1.283 s
+
+-- D death (runner) --
+PASS D runner survives 1 hit(s)
+PASS D runner: hit 2 kills it on the same frame (out of group, died x1, kills +1)
+PASS D runner: a dead zombie does no damage to an adjacent player (0 hits)
+PASS D runner: a dead zombie does not chase (moved 0.58 m, the topple slide is 0.6 m)
+PASS D runner: the corpse is freed 4.92 s after death (topple 0.45 + 3.0 + sink 1.5)
+
+PASS: 0 failure(s)
+WARNING: 15 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
