@@ -1,149 +1,97 @@
-# CHANGE-BRIEF.md — Assignment 7: two animations for DERELICT
+# CHANGE-BRIEF.md — Assignment 9: teach one game-AI technique (a finite state machine for zombies)
 
-Game: DERELICT, a top-down 3D zombie shooter (Godot 4.7.2, Forward+, window 1280 × 720). This file replaces the Assignment 6 brief, which stays in history at tag `a6`. Written by Claude. Every approval this assignment asks for is made in advance by Claude through `A7-RUNBOOK.md`, and every capture is run by Claude Code and labelled so. The student's own checks and verdicts are pending until the student records them in `HUMAN-CHECK-NOTES.md`. Committed before the first Claude Code setup prompt. Dated revisions go at the bottom; the text above them stays as committed. References marked (verify) are checked by Claude Code in Phase 1 and corrected by a dated revision, never by editing this text.
+Game: DERELICT, a top-down 3D zombie shooter (Godot 4.7.2, Forward+). This file replaces the Assignment 7 brief, which stays in history at tag `a7`. Written by Claude. The learning objectives, exercise designs and tutorial prose in `teach/` are written by Claude as well, and the documents say so. Every approval is made in advance by Claude through `A9-RUNBOOK.md`. The student's own checks (the playtest, the debug view, the tryout, the fresh-clone walkthrough) are pending until the student records them. Committed before the first Claude Code build prompt. Dated revisions go at the bottom; the text above them stays as committed. References marked (verify) are checked by Claude Code in Phase 1 and corrected by a dated revision, never by editing this text.
 
-## The two clips
+## The technique
+**A finite state machine (FSM) for the zombies' decisions.** Five explicit states (`IDLE`, `ALERT`, `CHASE`, `ATTACK`, `DEAD`) and a transition table evaluated on a fixed decision tick. It is worth teaching because it is the smallest technique that shows every idea game AI rests on: state, condition, transition, time in a state, and the flicker bug you get from a single threshold.
 
-| | Clip 1: keycard spin (the cycle) | Clip 2: pistol reload (the committing action) |
+**Where it works in DERELICT:** the zombie's decision layer in `godot/game3d/zombie.gd` (verify), which today chases and attacks from the moment it spawns, with no explicit "noticed you" stage. The FSM replaces that implicit logic with the five states above. Movement stays on the existing `NavigationAgent3D` code and the existing attack stays as it is: the FSM decides which of them runs. Wave zombies start in `CHASE`, so their behaviour is unchanged and pinned. Sentry zombies (the ambush squad spawned when the security door opens, `game.gd` `AMBUSH_SIZE`, verify) start `IDLE` and wake by the rules below. Phase 2 decides which of these starts `IDLE` after the baseline shows what the earlier tests count; no earlier test result may change.
+
+**Not built into Godot:** Godot has no FSM node. `AnimationTree`'s state machine is a different tool, for animation. The existing chase uses the built-in `NavigationAgent3D`, which is not the technique being taught.
+
+## The learner
+A Godot programmer who has written scripts and scenes but never written game AI. They know variables, functions, `_physics_process` and signals, and they do not know what a state machine, a decision tick or hysteresis is. They have not taken this course.
+
+## Learning objectives
+After the tutorial, the learner can:
+1. **O1:** represent a character's behaviour as explicit states and make a transition on a distance condition. → Exercise 1, check `ex1_notice.gd`.
+2. **O2:** stop a state machine flickering at a boundary by using two different thresholds (hysteresis). → Exercise 2, check `ex2_hysteresis.gd`.
+3. **O3:** use time spent in a state to delay a transition and to rate-limit an action. → Exercise 3, check `ex3_timers.gd`.
+4. **O4:** say what a decision tick is, why decisions need not run every frame, and what it costs. → Not headless-checkable; shown by the report, the tutorial's cost section and the tryout.
+
+## The implementation specification
+**The rules**, evaluated once per decision tick (`DECISION_INTERVAL` 0.1 s, accumulated in `_physics_process`, so every sixth tick at 60 fps). `distance` is the horizontal distance to the player:
+| State | Leaves when | To |
 |---|---|---|
-| Communicates | "You are carrying the security keycard." A turning card is easier to notice in peripheral vision than a lit label. | "Reload in progress: fire is locked, and it ends when the rig settles." The player needs to know when they can shoot again without reading the ammo number. |
-| Plays on | `KeycardIcon`, a `Sprite2D` in the HUD, in the top-left row beside the existing keycard element (`hud.gd:67`, verify). | `PistolRig`, a 2D cutout rig of plain `Node2D` pivots holding `Polygon2D` parts (`Body`, `Slide`, `Mag`), bottom-right of the HUD. |
-| Route | 1: `Sprite2D` with an `AnimationPlayer` frame track. It is the preferred route and the read-back sees it. | 3: cutout rig keyed as resource text. The game has no rigged model, and polygon parts need no art. Route 4 (imported 3D rig) is not available, and route 2 (AnimatedSprite2D) is not used. |
-| Authority | `godot/game3d/hud_anim.gd` (`HudAnim`) is the only writer: it calls `play()` and `stop()` on the clip's `AnimationPlayer`. It reads the keycard state from the HUD's existing keycard setter (verify). | The same `HudAnim` is the only writer. It reads the player's reload state: `signal reload_changed(active: bool)` (`player.gd:10`) and `signal died` (`player.gd:12`). |
-| Kind | Cycle, `LOOP_LINEAR`. | Committing action, `LOOP_NONE`. Driven by the player's state machine: `_reload_left` (`player.gd:57`, `:193-196`), `start_reload()` (`:215`), `_finish_reload()` (`:231`). |
+| any | the zombie is not alive | `DEAD` |
+| `IDLE` | `distance <= NOTICE_RANGE` (8.0 m) | `ALERT` |
+| `ALERT` | `distance > LOSE_RANGE` (12.0 m); else after `ALERT_TIME` (0.5 s) in the state | `IDLE`; else `CHASE` |
+| `CHASE` | `distance > LOSE_RANGE`; else `distance <= ATTACK_RANGE` (1.5 m) | `IDLE`; else `ATTACK` |
+| `ATTACK` | after `ATTACK_COOLDOWN` (1.0 s): `distance <= ATTACK_RANGE` swings again, otherwise | `ATTACK` (a new swing); else `CHASE` |
+`NOTICE_RANGE` < `LOSE_RANGE` is the hysteresis: a player standing between 8 m and 12 m never makes the zombie flicker. The game values `ATTACK_RANGE` and the swing itself come from the existing zombie code (verify); only the thresholds above are new.
 
-Nothing else writes the animated nodes: both `AnimationPlayer`s have empty `autoplay`, no `AnimatedSprite2D` is used, and no tween or script touches `KeycardIcon:frame` or the three rig parts' `position` and `rotation`.
+**Observable rules (R1–R7):** R1 an `IDLE` zombie becomes `ALERT` within one decision tick of the player coming within 8 m, and not before. R2 it stays `IDLE` at 8.01 m and beyond. R3 `ALERT` lasts `ALERT_TIME` within one decision tick, then `CHASE`. R4 a player standing between 8 m and 12 m makes no state change (hysteresis); beyond 12 m the zombie returns to `IDLE`. R5 swings are at least `ATTACK_COOLDOWN` apart. R6 a dead zombie is `DEAD` and does nothing. R7 wave zombies start in `CHASE` and behave as before (the pins).
+**The clock:** decisions run on a timer driven from `_physics_process`; movement stays on its existing tick.
+**Debug view:** a billboard `Label3D` above each zombie shows its state name and colour (grey `IDLE`, yellow `ALERT`, red `CHASE`/`ATTACK`), plus a flat ring on the floor at `NOTICE_RANGE` for each `IDLE` zombie. A new input action `toggle_ai_debug`, bound to F3 (verify F3 is unused), shows and hides it. The view is off by default and off while timing.
+**More than one scenario:** (1) the game's wave zombies (start `CHASE`), (2) sentry zombies (start `IDLE`, wake by distance), and in the teaching projects (3) `arena_open.tscn` and (4) `arena_wall.tscn`, where a wall sits between the zombie and the player.
 
-## The sheet
-- **Source:** generated by code, `tools/make_keycard_sheet.py` (Pillow), committed. Written for this project; no third-party licence applies. The original file as produced is `godot/art/keycard_sheet.png`, committed unedited, with its `.import` file.
-- **Date:** the run date Claude Code records in `ATTRIBUTION.md`.
-- **Cell size:** 64 × 64 px. **Grid:** `hframes` 8 × `vframes` 1, so 8 cells and `frame` 0–7.
-- **Frame order:** left to right, a keycard turning about its vertical axis in 45° steps (0°, 45°, …, 315°). Cell width scales as |cos θ|. Cells 2 and 6 are edge-on (a thin line), and cells 4 to 7 show the back face in a different colour, so cell 4 is visibly not cell 0. There is no 360° cell, because it would duplicate cell 0 across the wrap.
-- **Registration:** the card is centred in every cell by construction. The strip confirms it.
+**Boundaries:** player movement, collision, input mapping (apart from the one new debug action), the A7 game-state authority (`HudAnim`), the A5 shaders, the A6 effects and their drivers, the animations, and every earlier test and its expectation stay unchanged. The FSM reads game state and never writes the player's.
 
-## The cycle spec (keycard spin)
-- **Frames and rate:** 8 frames at 12 fps. Clip length 8/12 = 0.6667 s. `Animation.step` = 1/12.
-- **Loop mode:** `Animation.LOOP_LINEAR`.
-- **Keys:** one value track on `KeycardIcon:frame`, update mode `UPDATE_DISCRETE`, keys at t = k/12 for k = 0…7 with values 0…7.
-- **Seam rule (frame track):** no duplicate across the wrap (cell 7's art differs from cell 0's), and the gap from the last key (7/12) to the length (8/12) equals the key interval, 1/12.
-
-## The phase table (pistol reload)
-Frame rate **24 fps**. `Animation.step` = **1/24**. Frame 0 is the frame on which `reload_changed(true)` fires. The game's existing `RELOAD_TIME` is 1.25 s (`player.gd:28`), which is exactly 30 frames at 24 fps, so the clip's length equals the reload and no existing timing changes.
-
-| Phase | Frames | Time | What the player may do | What the game reads |
-|---|---|---|---|---|
-| Startup | 0–11 (12) | 0–0.500 s | Move and aim. Cannot fire or restart the reload (fire is locked while `_reload_left > 0`, `player.gd:202`, verify). | Nothing from the clip. |
-| Active | 12–23 (12) | 0.500–1.000 s. The magazine is seated at frame 18. | Same. | Nothing from the clip. The magazine is refilled at the end of the reload. |
-| Recovery | 24–29 (6) | 1.000–1.250 s. The slide snaps forward and the gun settles. | Same. | `_finish_reload()` and `reload_changed(false)` at 1.25 s, frame 30. |
-
-The keys, derived from the table (time = frame / 24), with a transition that accelerates into the active frames and settles through recovery:
-
-| Track | Frame → value |
-|---|---|
-| `Mag:position:y` (px) | f0 0 · f6 0 (released) · f12 64 (out, ease-in) · f18 0 (seated, ease-out) · f30 0 |
-| `Slide:position:x` (px) | f0 0 · f18 0 · f21 −14 (rack back) · f24 0 (snap forward, ease-in) · f30 0 |
-| `Body:rotation` (rad) | f0 0 · f6 −0.21 · f24 −0.21 · f30 0 (ease in-out) |
-
-A `RESET` animation holds the rest values (0, 0, 0) for those three properties, so the rest pose is defined. Key times in seconds: 0, 0.25, 0.5, 0.75, 0.875, 1.0, 1.25. The pixel values are first-pass design numbers, and the strip may revise them through the tuning loop.
-
-## The state machine
-Pistol rig (authority `HudAnim`):
-
-| State | Entered by | Clip | Leaves on |
-|---|---|---|---|
-| `HOLD` | scene start, or `reload_changed(false)` | none: stopped at the `RESET` pose | `reload_changed(true)` → `RELOAD`; `died` → `DEAD` |
-| `RELOAD` | `reload_changed(true)` | `reload`, 1.25 s, `LOOP_NONE` | `reload_changed(false)` → `HOLD`; `died` → `DEAD` |
-| `DEAD` | `died` | none: stopped at the `RESET` pose | scene reload (the game has no revive) |
-
-Keycard icon (authority `HudAnim`): `HIDDEN` (no keycard: icon invisible, clip stopped) → `SPINNING` (keycard picked up: icon visible, `spin` loops) on the keycard state going true. It stays until the scene ends.
-
-No `AnimationTree` is used, so there is no `advance_expression_base_node` or `advance_mode` to name. Transitions are plain signal handlers in `hud_anim.gd`.
-
-## The two clocks
-- Both `AnimationPlayer`s: `callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_IDLE` (the process tick).
-- No `AnimatedSprite2D` is used, so there is no process-tick-only sprite to record.
-- Gameplay reads the reload's end on the process tick: `_reload_left` is decremented in `_process` (`player.gd:193-196`, verify). The clip and the game share a tick, so the largest expected disagreement is the order of the two within one frame: under one frame period (1/60 s at 60 fps, 1/30 s at 30 fps). Phase 4 of the runbook measures it.
-- No method tracks are used.
-- The HUD root is `PROCESS_MODE_ALWAYS` (`hud.gd:49`), so both `AnimationPlayer`s set `process_mode = PROCESS_MODE_PAUSABLE` explicitly. Otherwise the rig would keep moving under the pause menu while the reload timer is frozen.
-
-## Boundaries
-Collision, movement, input mapping, the player's fire and reload timings (`FIRE_INTERVAL` 0.14 s, `RELOAD_TIME` 1.25 s, `MAG_SIZE` 15), zombies and waves, the A5 shaders in `godot/shaders/`, the A6 effects (`impact_burst`, `wound_smoke`) and their drivers, the ammo label's `low_ammo` driver, every other HUD element, and every earlier test expectation stay unchanged. The only edits to existing game files are the lines in `hud.gd` and `game.gd` that instance the two rigs and attach `HudAnim`. Presentation code may read game state; it never writes it.
-
-## Evidence split
+**Evidence split:**
 | Rule | Checked by |
 |---|---|
-| Every track resolves to a real node and property; key times, step and loop mode as above; frame keys inside the sheet; frame track discrete | read-back tests (`test_keycard_spin_readback.gd`, `test_pistol_reload_readback.gd`) |
-| Clip length equals `RELOAD_TIME`; the sheet is 8 cells | read-back (reads `RELOAD_TIME` from `player.gd`; reads `hframes × vframes`) |
-| States, transitions, the clip each state plays; one authority per node; autoplay empty; `process_mode` PAUSABLE | structure test (`test_hud_anim_structure.gd`) |
-| `HudAnim` plays the clip on the right state, through real input | state test via `Input.parse_input_event` |
-| Behaviour the change must not alter (state order, fire lock, refill timing) | pins (`test_pins_player.gd`), committed before wiring, re-run after |
-| Interrupts at each phase boundary | edge test (`test_pistol_reload_edges.gd`) |
-| Whether the phases read as distinct, and the cycle has no visible seam | frame strips (fixture) read by Claude; **the student's own verdict in the running game** |
-| Registration of the keycard cells | strip of one full cycle; the student's eyes |
-| Which tick the clip and the gameplay fact use | the two-clocks measurement |
+| R1–R6 | headless tests driving the real loop (`test_zombie_fsm_rules.gd`), seeded, `--fixed-fps` pinned, player moved by `Input.parse_input_event`, never calling the decision function directly |
+| R7 | the pins, committed before the change and re-run after |
+| FSM is the only writer of the state | structure test |
+| Debug view shows the state the tests assert | the student's eyes, plus a strip read by Claude |
+| Cost | the cost script |
 
-## The frame strip
-Preview scenes `godot/previews/pistol_reload_preview.tscn` and `keycard_spin_preview.tscn` load the real game (level, HUD at 1280 × 720) and drive the rigs through the real signals. The background is a real stretch of the level: the dark Assembly Hall corner for one capture, the lit Loading Bay floor for another.
-- **Pistol reload**, 30 fps capture, reload triggered at frame T = 10 by a real reload input. Phase boundaries are at 0.5 s, 1.0 s and 1.25 s after the trigger, which are capture frames T+15, T+30 and T+37.5. Read frames 10 (rest), 24–26 (startup to active), 39–41 (active to recovery), 47–48 (end) and 50 (rest again). Expected: frame 10 rest pose; frame 25 magazine fully out and gun tilted; frame 40 magazine seated, slide at rest, gun still tilted; frame 48 gun level again.
-- **Keycard spin**, one full cycle, 0.667 s = 20 capture frames: read frames at the key times 0, 1/12, …, 7/12 and the first frame after the wrap. Expected: eight distinct cells in order, widths 100 %, 71 %, edge, 71 %, 100 % (back face), 71 %, edge, 71 %, then cell 0 again with no repeat.
-Seeds do not apply (no particles). Strips are labelled fixture captures, run by Claude Code.
+**Budget:** CPU time for the FSM decision layer at most 0.02 ms per zombie per frame at 30 zombies, at 60 fps, measured headless as in the A6 method (empty-scene baseline, 60 warm-up frames, 300 timed frames, three repeats in fresh processes, all `--fixed-fps 60`, debug view off).
 
-## Predicted failures, each with its check
-1. **A track names a property that does not exist** (for example `position:y` mistyped) and is silently inert. Check: `track_problems`, and mutation 1.
-2. **Two authorities over one node:** a tween, a second script or an `autoplay` writes `frame` or a rig property. Check: the structure test asserts empty `autoplay` and that only `hud_anim.gd` writes the animated nodes (a scan of the HUD scripts).
-3. **The HUD keeps animating under pause** (`PROCESS_MODE_ALWAYS`), so the rig runs while the reload timer is frozen. Check: the state test pauses mid-reload and asserts the clip position does not advance.
-4. **`Animation.step` left at 1/30** for a 24 fps clip, so editor edits snap keys (for example frame 6 at 0.25 s snaps to 0.2333 or 0.2667 s). Check: the step assertion.
-5. **Godot 3 names:** `loop` instead of `loop_mode`, `playback_speed` instead of `speed_scale`. Check: the read-back reads `loop_mode`, and mutation 2.
-6. **Frame track left on continuous updates,** which interpolates the integer `frame`. Check: the update-mode assertion. Our keys are one cell apart, so continuous updates would not show in play, which is why the assertion matters.
-7. **A frame key past the sheet** (cell 8 on an 8-cell sheet): blank or wrong cell, no error. Check: the frame-range assertion, and mutation 3.
-8. **Clip length differs from `RELOAD_TIME`,** so the rig snaps or stalls at the end. Check: the read-back reads `RELOAD_TIME` from `player.gd` and compares.
-9. **A second reload press restarts the clip** while the game ignores it. Check: the edge test.
+## The exercise plan
+Both `teach/starter/` and `teach/solution/` open on their own. They hold `scripts/zombie_fsm.gd` (the file the learner edits), `scripts/agent.gd` (movement and the swing counter), `scripts/debug_view.gd`, two arena scenes and a seeded test player, with greybox shapes only. In the starter, `zombie_fsm.gd`'s `decide()` parses and runs but returns the current state, so each check fails on an assertion.
+| Exercise | Starter provides | Learner writes | The check asserts | Message a typical wrong answer produces |
+|---|---|---|---|---|
+| 1 Notice the player (O1) | the enum, constants, `decide()` stub, the debug label | the `IDLE → ALERT` transition on `distance <= NOTICE_RANGE` | `IDLE` at 10 m for 1 s; `ALERT` within one decision tick of crossing 8 m | "IDLE → ALERT never happened: the player stood 6.0 m away for 30 ticks and the zombie stayed IDLE. Check how `decide()` compares `distance` with `NOTICE_RANGE`, and whether it returns a new state or just the current one." |
+| 2 Don't flicker (O2) | Exercise 1 solved | `LOSE_RANGE` handling for `ALERT` and `CHASE` | no `IDLE` return while the player stays between 8 m and 12 m; at most 2 state changes while the player oscillates 7.5 ↔ 8.5 m; `IDLE` beyond 12 m | "The zombie changed state 9 times while the player moved between 7.5 m and 8.5 m. A single threshold flickers; give 'lose interest' a larger distance than 'notice'." |
+| 3 Time in a state (O3) | Exercises 1 and 2 solved, `time_in_state` and `since_attack` in the context | `ALERT → CHASE` after `ALERT_TIME`; the attack cooldown | `ALERT` lasts 0.5 s ± one tick; swings at least 1.0 s apart over 5 s adjacent (4 or 5 swings) | "The zombie swung 33 times in 5 s. Swings should be at least ATTACK_COOLDOWN (1.0 s) apart: compare `since_attack` before returning ATTACK." |
+Wrong-reason failures (a `SCRIPT ERROR`, a missing node) do not count; the runbook records both runs for every check.
 
-## Pins to take before any change (Step 2)
-Run through real input (`Input.parse_input_event`), against the unmodified game: (a) the player's states and their order for one scripted run (aim, fire, fire down to a lower magazine, reload, refill, return to ready); (b) the existing timings: `FIRE_INTERVAL` 0.14 s, `RELOAD_TIME` 1.25 s measured as the game-time gap between `reload_changed(true)` and `reload_changed(false)`, `MAG_SIZE` 15; (c) the gameplay fact the clip is read against: the refill happens at `reload_changed(false)`, and fire is locked until then. The brief predicts **no pin changes**.
+## Predicted learner challenges (compared with the tryout in `teach/REPORT.md`)
+1. Using `<` instead of `<=` (or comparing a squared distance with an unsquared range), so the zombie wakes one tick late or never.
+2. Not seeing flicker until they watch the debug view, because a count can reach the right total while the label strobes.
+3. Putting the timer in `_process` instead of `_physics_process`, or forgetting to reset `time_in_state` on entry, so `ALERT` lasts the wrong time.
+4. Returning a new state from `decide()` but never assigning it, so the stub and a nearly right answer look alike.
+5. Reading the check's failure message as "the project is broken" rather than "my transition is wrong".
+
+## Predicted failures in the implementation, each with its check
+1. **Two authorities over the zombie's movement** (the old chase and the FSM both move it). Check: structure test (one writer) and a state-order assertion.
+2. **Decisions depend on the frame rate.** Check: the rule tests run at 30, 60 and 144 fps.
+3. **Wave behaviour changes.** Check: the pins (R7) and the earlier suites at baseline.
+4. **A debug label outlives its zombie.** Check: the test frees a zombie and asserts the label is gone.
+5. **Nondeterminism** from unseeded randomness (weapon spread, spawn jitter). Check: seeded `RandomNumberGenerator` instances, fixed spawn positions and a repeat-run equality assertion.
+6. **A check passes on the starter.** Check: the starter runs record a FAIL on an assertion for every check, and `git diff teach/starter/` shows no solution code.
 
 ## Brief answers
-1. **Routes and what each read-back sees:** the keycard icon uses route 1, so its read-back sees the `frame` value track: keys inside the sheet, discrete updates, 8 cells. The reload uses route 3, so its read-back sees continuous `position` and `rotation` tracks on `Node2D` pivots: that each path resolves to a real node and property, and the key times. Neither route's read-back sees what the other's does.
-2. **Frame track on continuous updates:** the integer `frame` is interpolated between two keys, so a jump from cell 2 to cell 5 would flash cells 3 and 4 on the way; with discrete updates the sprite holds cell 2 until the next key. Our keys are one cell apart at even spacing, so continuous updates would be hard to see in play. That is why the read-back asserts `UPDATE_DISCRETE`.
-3. **`Animation.step`:** 1/24 s for the reload and 1/12 s for the spin. Left at the default 1/30 s, a key at frame 6 (0.25 s) would snap in the editor to 0.2333 or 0.2667 s, up to 1/60 s (0.0167 s) off. Keys written as text do not snap, but any later editor edit would.
-4. **One authority:** `HudAnim` (`hud_anim.gd`) over each animated node. What else could write: a tween, another HUD script, or an `autoplay` on the `AnimationPlayer` (all asserted absent).
-5. **Ticks:** both clips advance on the process tick (`PROCESS_IDLE`). Gameplay reads the reload's end on the process tick too, so the largest disagreement is under one frame: 1/60 s at 60 fps, 1/30 s at 30 fps.
-6. **Seam:** frame track, so no duplicate across the wrap, and the last-key-to-length gap equals the key interval. A duplicated frame would hold the card at the same angle for two ticks, about 0.083 s, so the spin would visibly stall once per loop.
-7. **Imported rig:** not used. The rig is a keyed cutout, so its loop mode lives in the `.tres`, which a reimport never touches. Mutation 4 proves it by deleting `godot/.godot`, reimporting and re-running the read-back.
+1. **Built into Godot?** The FSM is not. Godot has no state-machine node for game logic, and `AnimationTree`'s state machine animates; it does not decide. The tutorial still shows what the existing chase does underneath: `NavigationAgent3D` produces a path and a velocity, and the tutorial's `agent.gd` moves toward the player in a straight line by hand.
+2. **Which clock, and the cost:** a 0.1 s decision timer, driven by `_physics_process`, so decisions run every sixth physics tick at 60 fps and cost nothing on the other five. At 30 zombies that is five decisions per tick on average, each a handful of comparisons.
+3. **What makes it deterministic:** seeded `RandomNumberGenerator` instances for anything random, `--fixed-fps` pinned, fixed spawn positions, and the player moved by real input events through the loop. The decision logic itself has no randomness.
+4. **Headless versus human:** O1–O3 are verifiable by a check (the transitions, the thresholds and the timers). O4, and whether the failure messages teach, can only be shown by a real learner.
 
 ## Revisions
 (Dated entries below. The text above stays as committed.)
 
-### 2026-11-20 — reference check (Claude Code, Phase 1)
+### 2026-12-12 — reference check (Claude Code, Phase 1)
 
-Checked against `b0f7569` (game files identical to `a6-effects` `020fc24`; A6 added two lines to `player.gd` at `:13-14`, which shifts every `player.gd` reference below line 14 by +2).
+Checked against `b55976e` (`refs/heads/a8-pitch`, the base of `a9-ai`; the game files are those of `a7`).
 
-- Correct as written: `player.gd:10` is `signal reload_changed(active: bool)`; `player.gd:12` is `signal died`.
-- **`RELOAD_TIME`** is `player.gd:30` (`const RELOAD_TIME := 1.25`), not `:28` (`:28` is `MAX_RESERVE`). `MAG_SIZE := 15` is `:26`, `FIRE_INTERVAL := 0.14` is `:29`.
-- **`_reload_left`** is declared at `player.gd:59`, not `:57`.
-- **(verify) the decrement:** `player.gd:195-198` (not `:193-196`): `if _reload_left > 0.0: _reload_left -= delta; if _reload_left <= 0.0: _finish_reload()`, inside `_update_weapon()`, which `_process()` calls (`:165-168`). So the reload is timed on the **process tick**, as the brief says. It is skipped while `not alive` (`:193-194`).
-- **(verify) the fire lock:** `player.gd:204-205` (not `:202`): `if _reload_left > 0.0: return`, before both the reload press (`:206`) and the fire press (`:208`). So during a reload both fire and a second reload press are ignored. `start_reload()` also returns early if `_reload_left > 0.0` (`:218`).
-- **`start_reload()`** is `player.gd:217` (not `:215`); it also returns early when `mag >= MAG_SIZE` or `reserve <= 0`. A reload starts from the R key (`:206-207`) or automatically from a fire press with an empty magazine and reserve left (`:211-212`).
-- **`_finish_reload()`** is `player.gd:233` (not `:231`): refills `mag`, zeroes `_reload_left`, emits `reload_changed(false)` then `ammo_changed`.
-- **Death during reload:** `_die()` (`player.gd:330-338`) sets `alive = false` and `_reload_left = 0.0` and emits `died`. It does **not** emit `reload_changed(false)` and does not refill. So after a death mid-reload the only signal is `died`; `HudAnim`'s `RELOAD → DEAD` transition on `died` is the only way the rig leaves `RELOAD` then. The state table already covers it.
-- **The player's states (actual):** `player.gd` has no state enum. Its states are implicit flags: `alive` (`:41`), `_reload_left > 0` (reloading), `_cooldown > 0` (between shots), `controls_enabled` (`:42`, false after extraction). Derived states for the pins: READY (alive, not reloading, mag > 0) → FIRING (a shot every `FIRE_INTERVAL` while fire is held) → RELOADING (`reload_changed(true)` … `reload_changed(false)`) → READY; any state → DEAD on `died` (permanent). The game's own enum is `game.gd:25` `State { PLAYING, DEAD, WON }`.
-- **(verify) `hud.gd:49` process mode:** the line is `hud.gd:52` (`process_mode = Node.PROCESS_MODE_ALWAYS` in `_ready()`); `:49` is blank after `var low_ammo`. The fact is correct: the HUD root is `PROCESS_MODE_ALWAYS`.
-- **(verify) `hud.gd:67` keycard element:** the keycard element is `_key_label`, a `Label` "◆ KEYCARD", built at `hud.gd:102-104` (hidden at start), the last row of the top-left `VBoxContainer` (`tlv`, `:72`). `:67` is the vignette material.
-- **(verify) the HUD's keycard setter:** `hud.gd:327-328` `func set_keycard(has: bool): _key_label.visible = has`, called once from `game.gd:135` in `_on_picked("keycard")` (`game.gd:127-137`), which also sets `game.has_keycard = true` (`:134`). The HUD has no keycard signal. `HudAnim` reads the state from this setter without editing it, by connecting to `_key_label`'s built-in `visibility_changed` signal and reading `_key_label.visible` (decision logged in A7-LOG.md).
-- **Where the HUD is built:** `game.gd:82-87` (`Hud.new()`, then `hud.attach_low_ammo(player)` at `:87`); the A6 nodes are attached at `:88-89`. Pause is `game.set_paused()` (`game.gd:169-175`, sets `get_tree().paused`), reached from the HUD's `pause` action (Escape, `hud.gd:244-245`).
-- The runbook calls the two-clocks measurement "Phase 9"; the brief's "Phase 4 of the runbook measures it" means that measurement.
-
-### 2026-11-20 — sheet frame order: which face each cell shows (Claude Code, Phase 4)
-
-The sheet section says "cells 4 to 7 show the back face". A card turning about its vertical axis shows its back only while cos θ < 0, that is at 135°, 180° and 225° (cells 3, 4, 5); at 315° (cell 7) it shows the front again. With the back on cells 4–7, the face would swap at 135° → 180° (cell 3 front, cell 4 back, no edge-on cell between) and again across the wrap (cell 7 back, cell 0 front): two visible pops per loop, one of them on the seam. The generator therefore draws the front on cells 7, 0, 1 and the back on cells 3, 4, 5, swapping only on the edge-on cells 2 and 6. The brief's purpose holds: cell 4 (back, orange) is visibly not cell 0 (front, navy), and cell 7 (front, leaning left) differs from cell 0 (front, flat). A small perspective lean (the nearer edge up to 10 % taller) makes cells 1 and 7, and 3 and 5, mirror images rather than copies. Strip expectation, revised: eight distinct cells, widths 100 %, 71 %, edge, 71 % (back), 100 % (back), 71 % (back), edge, 71 % (front), then cell 0 again.
-
-### 2026-11-20 — tuning r2: slide rack depth (approved by Claude, pre-authorised in A7-RUNBOOK.md; applied by Claude Code)
-
-Phase table, key table, `Slide:position:x`: the f21 key (rack back) changes from **−14 to −24 px**. Reason: in the r0/r1 strips the 14 px rack on a 148 px slide reads only just (TUNING.md, reload r1/r2). Frames and times are unchanged (f18 0, f21 0.875 s, f24 1.0 s); only the value changes. `test_pistol_reload_readback.gd` expects −24 from the same commit as the clip.
-
-### 2026-11-20 — the two clocks, measured (Claude Code, Phase 9)
-
-`godot/tests/test_two_clocks.gd`, 5 reloads each at 60 and 30 fps (logs `docs/evidence/a7/two_clocks/`). Tick 0 is the tick `reload_changed(true)` fires; HudAnim calls `play("reload")` on that tick.
-- The game ends the reload on tick 75 at 60 fps (75 decrements of 1/60 s, ticks 1–75) and on tick 38 at 30 fps (37.5 rounded up). The clip shows position 0 on ticks 0 and 1 and first advances on tick 2, so an unstopped copy of the clip finishes on tick 76 (60 fps) and tick 39 (30 fps). The HUD clip is at 1.2167 s (60 fps) or 1.2000 s (30 fps) on the last tick before the reload ends, and HudAnim then applies the RESET pose, which is the clip's own 1.25 s pose.
-- **Largest disagreement: 0.0167 s at 60 fps and 0.0333 s at 30 fps, exactly one frame period, on every reload.** The brief predicted "under one frame"; the measured value is one frame, not under. The order within the tick is not the cause: the clip trails by a whole tick, because it does not advance on the tick after `play()`. Why the AnimationPlayer holds that tick is not established here (it is consistent with the player's first process after `play()` not advancing, but this run does not prove the mechanism).
-- Effect in play: the rig reaches rest one frame early (the RESET pose replaces the last frame of the recovery ease, a 0.017 rad tilt at 60 fps). Gameplay is unaffected: fire unlocks on the game's tick (pins and edge test). No change made; recorded as a limit.
+- **(verify) the decision layer, `godot/game3d/zombie.gd`:** correct file. The decision layer is `_tick_state()` (`zombie.gd:115-140`), called every physics frame from `_physics_process()` (`:85-99`). It is not wholly implicit: the zombie already has `enum State { RISING, CHASE, WINDUP, RECOVER, DEAD }` (`:27`), but no "noticed you" stage. Each zombie rises out of the floor for `RISE_TIME` 0.7 s (`:25`, `:119-123`) and then chases, so "chases from the moment it spawns" means from the end of the 0.7 s rise. Today `state` has three writers: `_tick_state()` (`:123`, `:126`, `:135`, `:140`), `hit()` (`:227-230`, a hit cancels a wind-up into a 0.3 s recover) and `_die()` (`:236`).
+- **Movement today:** `_chase_velocity()` (`:143-170`): the `NavigationAgent3D` path, a straight line inside 3 m, and a 0.7 s sidestep when stuck. It runs only in `CHASE` (`:90`). Randomness uses the global RNG: `_walk_phase` (`:41`), repath jitter (`:164`), sidestep side (`:150`), ammo drop (`:245`), and in `waves.gd` the spawn jitter (`:75`) and runner choice (`:40`).
+- **(verify) `ATTACK_RANGE` and the swing:** there is no single attack range. Each type has its own `reach`: 1.35 m shambler, 1.2 m runner (`zombie.gd:15-16`). A swing starts when the horizontal distance is under `reach` and the zombie is not staggered (`:125`); it winds up for `windup` (0.5 s shambler, 0.25 s runner), strikes if the player is within `reach + 0.45` (`:133`), then recovers for `ATTACK_COOLDOWN := 0.9` s (`:24`, `:136`). The game's swing cycle is therefore `windup + 0.9` = 1.4 s (shambler) or 1.15 s (runner). **Decision:** in the game, `ATTACK_RANGE` is the existing per-type `reach`, and the FSM's attack cooldown is the existing swing cycle (`windup + ATTACK_COOLDOWN`), which is at least 1.0 s, so R5 holds as written; the constant `ATTACK_COOLDOWN` keeps its existing name and meaning (the recover time). The 1.5 m and 1.0 s values in the rules table are used as written in the teaching projects (`teach/`), where there is no existing code to preserve.
+- **(verify) `AMBUSH_SIZE`:** `game.gd:24` (`const AMBUSH_SIZE := 8`), used at `game.gd:150` (`waves.ambush("Control Room", AMBUSH_SIZE)` in `_on_door_opened()`), which spawns through `waves.gd:81-85`.
+- **Which zombies start `IDLE` (the decision the text gives to "Phase 2"):** the baseline (A9-LOG.md Phase 0) counts zombies in one place, `game3d_smoke_test.gd:100`, which asserts `alive_count() >= zombies0 + AMBUSH_SIZE` after the door opens: a count, independent of the start state. Every other test spawns through `waves.spawn_zombie()` and expects a chaser. So **only the ambush squad (`waves.ambush()`) starts `IDLE`**; waves and every existing `spawn_zombie()` caller get `CHASE`. `spawn_zombie()` gains an optional `sentry := false` argument.
+- **(verify) F3 is unused:** correct. `project.godot`'s input map has `move_up/down/left/right`, `aim`, `fire`, `toggle_music`, `toggle_sfx`, `reload`, `pause`, `flashlight`, `interact`; no F3 event, and no script reads `KEY_F3`. `toggle_ai_debug` is bound to physical F3 (`4194334`).
+- **The decision tick versus today's per-frame checks:** today `CHASE → WINDUP` and the next swing after `RECOVER` are checked every physics frame. Under the brief's 0.1 s decision tick they wait for the next tick, so they can start up to one decision interval (0.1 s) later. "Behave as before (the pins)" is read with that tolerance: the Phase 3 pins measure today's behaviour and allow the onset of a swing, and the gap between swings, to be up to one decision interval later (plus two frames of measurement slack). Nothing else is given a tolerance.
+- **Death is immediate:** existing tests check `not z.is_in_group("zombies")` on the same frame as the killing hit (`game3d_smoke_test.gd:182`, `:186`). So the killing hit runs one decision step at once, outside the timer; the "any: not alive → `DEAD`" rule makes the transition. The FSM step stays the only writer of `state`.
+- **The rise:** the 0.7 s rise stays as a spawn animation, not a state. A wave zombie is `CHASE` from spawn; neither movement nor decision ticks run until the rise ends, as today (no zombie swings while rising).
+- **Player dead:** today a zombie stands still once the player is dead (`:90`, `:125`). The FSM keeps that: while the player is not alive, decisions hold the current state (only the `DEAD` rule applies) and nothing moves.
