@@ -19,6 +19,7 @@ const UI := preload("res://game3d/ui_theme.gd")
 const ImpactFx := preload("res://game3d/impact_fx.gd")
 const WoundSmokeDriver := preload("res://game3d/wound_smoke_driver.gd")
 const HudAnim := preload("res://game3d/hud_anim.gd")
+const AiDebugView := preload("res://game3d/ai_debug_view.gd")
 
 const MENU_SCENE := "res://game3d/menu.tscn"
 const AMBUSH_SIZE := 8
@@ -40,6 +41,8 @@ var impact_fx: Node
 var wound_smoke: Node
 ## A7: the one authority over the HUD keycard spin and pistol reload clips.
 var hud_anim: Node
+## A9: the zombie FSM debug view (F3), off by default.
+var ai_debug: Node
 
 
 func _ready() -> void:
@@ -91,6 +94,7 @@ func _ready() -> void:
 	impact_fx = ImpactFx.attach(level, player)
 	wound_smoke = WoundSmokeDriver.attach(player)
 	hud_anim = HudAnim.attach(hud, player)
+	ai_debug = AiDebugView.attach(self)
 	hud.set_health(player.hp, player.MAX_HP)
 	hud.set_ammo(player.mag, player.reserve)
 	hud.set_objective("Find the security keycard — somewhere in the Boiler Room")

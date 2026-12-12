@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+== test_zombie_fsm_determinism ==
+  physics ticks during setup 10, wave timer 3.8500 s
+  physics ticks during setup 10, wave timer 3.8500 s
+  run 1: 510 frames, 3596 zombie-frames, 11 transitions
+  run 2: 510 frames, 3596 zombie-frames, 11 transitions
+PASS the scenario exercises the FSM (11 transitions)
+PASS it visits several states (["IDLE", "ALERT", "CHASE", "ATTACK"])
+PASS two seeded runs give identical traces (3596 rows)
+
+PASS: 0 failure(s)
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

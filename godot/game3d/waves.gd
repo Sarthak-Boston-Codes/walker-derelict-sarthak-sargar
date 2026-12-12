@@ -25,6 +25,8 @@ var in_break := true
 
 var _to_spawn := 0
 var _timer := FIRST_DELAY
+## A9: zombies spawned so far; spreads their decision ticks (decision_phase).
+var _spawned := 0
 
 
 func _physics_process(delta: float) -> void:
@@ -68,9 +70,14 @@ func remaining() -> int:
 	return _to_spawn + alive_count()
 
 
-func spawn_zombie(kind: String, pos: Vector3) -> Node3D:
+## A9: `sentry` zombies start IDLE and wake by distance (the ambush squad);
+## everything else starts CHASE, as before.
+func spawn_zombie(kind: String, pos: Vector3, sentry := false) -> Node3D:
 	var z := Zombie.new()
 	z.kind = kind
+	z.sentry = sentry
+	z.decision_phase = float(_spawned % 6) / 6.0
+	_spawned += 1
 	spawn_parent.add_child(z)
 	z.global_position = pos + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
 	z.died.connect(_on_zombie_died)
@@ -78,11 +85,13 @@ func spawn_zombie(kind: String, pos: Vector3) -> Node3D:
 
 
 ## Spawns a burst right now in one room (used when the control room opens).
+## A9: the squad are sentries: they start IDLE and wake when the player
+## comes within ZombieFsm.NOTICE_RANGE.
 func ambush(room: String, count: int) -> void:
 	var points: Array = level.spawn_points.filter(func(sp: Dictionary) -> bool: return sp.room == room)
 	for i in count:
 		var sp: Dictionary = points[i % points.size()]
-		spawn_zombie("runner" if i % 3 == 0 else "shambler", sp.pos)
+		spawn_zombie("runner" if i % 3 == 0 else "shambler", sp.pos, true)
 
 
 func _pick_point() -> Vector3:

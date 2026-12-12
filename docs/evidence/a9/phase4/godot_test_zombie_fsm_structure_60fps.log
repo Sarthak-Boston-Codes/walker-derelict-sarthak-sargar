@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+== test_zombie_fsm_structure ==
+
+-- source --
+PASS five states in order: ["IDLE", "ALERT", "CHASE", "ATTACK", "DEAD"]
+PASS constants: DECISION_INTERVAL 0.1 s, NOTICE_RANGE 8 m, LOSE_RANGE 12 m, ALERT_TIME 0.5 s
+PASS hysteresis: NOTICE_RANGE < LOSE_RANGE
+PASS decide() is static (no instance state)
+PASS decide() assigns only its local `d` (1 assignment(s))
+PASS zombie_fsm.gd never writes the player
+PASS zombie_fsm.gd reads only its context (no nodes)
+PASS zombie.gd assigns `state` in one place, inside _apply() (1 assignment(s))
+PASS the old per-frame decision is gone (no _tick_state, no RISING / WINDUP / RECOVER states)
+PASS _decide() runs from _physics_process (the tick) and hit() (the killing hit) only: ["_physics_process", "hit"]
+PASS the decision timer is accumulated in _physics_process
+PASS _process does not decide
+PASS one mover: _chase_velocity() has one caller, gated on CHASE
+PASS velocity is assigned once (in _physics_process)
+PASS no other game script writes a zombie's state []
+PASS the debug view only reads zombies (no z.<field> = ...)
+
+-- runtime --
+PASS input map: toggle_ai_debug is physical F3 (1 event(s))
+PASS F3 is bound to no other game action []
+PASS the debug view exists and is off by default
+  sentry states: ["IDLE", "ALERT", "CHASE"]; runner states: ["CHASE", "ATTACK", "CHASE", "ATTACK"]
+PASS every state change came through _apply() (state_changed); none unsignalled []
+PASS decisions run once per DECISION_INTERVAL of physics time (29 in 3.00 s, expected 30.0)
+PASS with the view off, no zombie carries a debug label
+
+PASS: 0 failure(s)
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

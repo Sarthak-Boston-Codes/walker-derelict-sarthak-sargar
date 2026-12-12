@@ -2,14 +2,25 @@ extends CharacterBody3D
 ## An infected. Paths to the player on the navmesh (with avoidance so packs
 ## spread out), winds up and swipes when close, flashes and staggers when
 ## shot, topples and sinks when killed.
+##
+## A9: what it does is decided by a finite state machine (zombie_fsm.gd:
+## IDLE, ALERT, CHASE, ATTACK, DEAD), evaluated once per decision tick
+## (ZombieFsm.DECISION_INTERVAL, accumulated in _physics_process). _apply()
+## is the only writer of `state`. Movement (the chase) and the swing
+## (wind-up, strike, recover) are the pre-A9 code; the state picks which runs.
 
 signal died(zombie: Node3D)
+## A9: the FSM changed state (emitted by _apply()).
+signal state_changed(zombie: Node3D, from: int, to: int)
+## A9: a swing struck (emitted whether or not it hit the player).
+signal swung(zombie: Node3D)
 
 const ModelTable := preload("res://game3d/model_table.gd")
 const ActorAnim := preload("res://game3d/actor_anim.gd")
 const Fx := preload("res://game3d/fx.gd")
 const Sfx := preload("res://game3d/sfx.gd")
 const Phys := preload("res://game3d/phys.gd")
+const ZombieFsm := preload("res://game3d/zombie_fsm.gd")
 
 const TYPES := {
 	"shambler": {"model": "zombie_shambler", "hp": 4.0, "speed": 1.9, "damage": 18.0, "windup": 0.5, "reach": 1.35, "stagger": 0.35},
@@ -21,21 +32,36 @@ const PUSH_IMPULSE := 7.0 # per physics frame; enough to shove a barrel aside
 const STUCK_CHECK := 1.5 # seconds between progress checks
 const STUCK_MIN_MOVE := 0.4 # metres expected per check while chasing
 const Pickup := preload("res://game3d/pickup.gd")
-const ATTACK_COOLDOWN := 0.9
+const ATTACK_COOLDOWN := 0.9 # recover after a strike; the swing cycle is windup + this
 const RISE_TIME := 0.7
 
-enum State { RISING, CHASE, WINDUP, RECOVER, DEAD }
+## The phases of one swing inside the ATTACK state (not FSM states).
+enum Swing { NONE, WINDUP, RECOVER }
 
 var kind := "shambler"
 var hp := 1.0
-var state := State.RISING
+## A9: the FSM state (ZombieFsm.State). Written only by _apply().
+var state := ZombieFsm.State.CHASE
+## A9: the ambush squad starts IDLE and wakes by distance; waves start CHASE.
+var sentry := false
+## A9: where in the decision interval this zombie's timer starts, 0..1, so
+## a pack spreads its decisions over several physics ticks (set by waves.gd).
+var decision_phase := 0.0
+## A9: seconds in the current state (physics time, reset on entry).
+var time_in_state := 0.0
+## A9: decisions taken so far (tests and the cost script read it).
+var decisions := 0
 
 var _stats: Dictionary
 var _agent: NavigationAgent3D
 var _model: Node3D
 var _player: Node3D
 var _repath_left := 0.0
-var _state_left := RISE_TIME
+var _rise_left := RISE_TIME
+var _decide_acc := 0.0
+var _swing := Swing.NONE
+var _swing_left := 0.0
+var _death_dir := Vector3.FORWARD
 var _stagger_left := 0.0
 var _flash_left := 0.0
 var _walk_phase := randf() * TAU
@@ -50,6 +76,7 @@ var _flash_mat := StandardMaterial3D.new()
 
 func _ready() -> void:
 	add_to_group("zombies")
+	add_to_group("zombie_ai") # A9: kept after death, for the debug view
 	_stats = TYPES[kind]
 	hp = _stats.hp
 	collision_layer = Phys.ZOMBIE
@@ -80,14 +107,31 @@ func _ready() -> void:
 	# Claw up out of the floor.
 	_model.position.y = -1.6
 	Fx.dust(global_position, 16)
+	_decide_acc = clampf(decision_phase, 0.0, 0.999) * ZombieFsm.DECISION_INTERVAL
+	if sentry:
+		_apply(ZombieFsm.State.IDLE)
 
 
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD:
+	if state == ZombieFsm.State.DEAD:
 		return
-	_tick_state(delta)
+	_stagger_left -= delta
+	if _rise_left > 0.0:
+		# Rising out of the floor: no decisions, no movement (as before A9).
+		_rise_left -= delta
+		_model.position.y = lerpf(-1.6, 0.0, 1.0 - clampf(_rise_left / RISE_TIME, 0.0, 1.0))
+		if _rise_left <= 0.0:
+			_model.position.y = 0.0
+	else:
+		time_in_state += delta
+		_tick_swing(delta)
+		# The decision tick: a timer driven from _physics_process.
+		_decide_acc += delta
+		if _decide_acc >= ZombieFsm.DECISION_INTERVAL - ZombieFsm.EPS:
+			_decide_acc -= ZombieFsm.DECISION_INTERVAL
+			_decide()
 	var desired := Vector3.ZERO
-	if state == State.CHASE and _stagger_left <= 0.0 and _player_alive():
+	if state == ZombieFsm.State.CHASE and _rise_left <= 0.0 and _stagger_left <= 0.0 and _player_alive():
 		desired = _chase_velocity(delta)
 	_agent.velocity = desired
 	var move := _safe_velocity if desired != Vector3.ZERO else Vector3.ZERO
@@ -96,7 +140,8 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 20.0 * delta
 	move_and_slide()
 	_push_bodies()
-	_face(desired if desired != Vector3.ZERO else _to_player(), delta)
+	if state != ZombieFsm.State.IDLE: # an idle zombie has not noticed the player
+		_face(desired if desired != Vector3.ZERO else _to_player(), delta)
 
 
 func _process(delta: float) -> void:
@@ -104,7 +149,7 @@ func _process(delta: float) -> void:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			_set_overlay(null)
-	if state == State.DEAD:
+	if state == ZombieFsm.State.DEAD:
 		return
 	var speed := Vector2(velocity.x, velocity.z).length()
 	_walk_phase += speed * delta * (2.6 if kind == "shambler" else 2.0)
@@ -112,32 +157,63 @@ func _process(delta: float) -> void:
 	ModelTable.play_anim(_model, ["run", "walk"] if speed > 0.3 else ["idle"])
 
 
-func _tick_state(delta: float) -> void:
-	_stagger_left -= delta
-	_state_left -= delta
-	match state:
-		State.RISING:
-			_model.position.y = lerpf(-1.6, 0.0, 1.0 - clampf(_state_left / RISE_TIME, 0.0, 1.0))
-			if _state_left <= 0.0:
-				_model.position.y = 0.0
-				state = State.CHASE
-		State.CHASE:
-			if _player_alive() and _to_player().length() < _stats.reach and _stagger_left <= 0.0:
-				state = State.WINDUP
-				_state_left = _stats.windup
-				_arms(0.9)
-				Sfx.play_at("SFX-DOWN", global_position, 0.5 if kind == "shambler" else 0.7, -6.0) # growl
-		State.WINDUP:
-			if _state_left <= 0.0:
-				_arms(-0.5)
-				if _player_alive() and _to_player().length() < _stats.reach + 0.45:
-					_player.take_damage(_stats.damage, global_position)
-				state = State.RECOVER
-				_state_left = ATTACK_COOLDOWN
-		State.RECOVER:
-			if _state_left <= 0.0:
-				_arms(0.0)
-				state = State.CHASE
+## A9: one decision. The rules are in ZombieFsm.decide(); this only gathers
+## what they read and hands the answer to _apply().
+func _decide() -> void:
+	decisions += 1
+	var ctx := {
+		"alive": hp > 0.0,
+		"player_alive": _player_alive(),
+		"distance": _to_player().length(),
+		"time_in_state": time_in_state,
+		"attack_range": _stats.reach,
+		"can_swing": _stagger_left <= 0.0,
+		"swing_done": _swing == Swing.NONE,
+	}
+	_apply(ZombieFsm.decide(state, ctx))
+
+
+## A9: the only writer of `state`. Runs the entry action of the new state.
+func _apply(next: ZombieFsm.State) -> void:
+	if next == state:
+		if next == ZombieFsm.State.ATTACK and _swing == Swing.NONE:
+			_start_swing() # ATTACK -> ATTACK after the cooldown: a new swing
+		return
+	var prev := state
+	state = next
+	time_in_state = 0.0
+	match next:
+		ZombieFsm.State.ATTACK:
+			_start_swing()
+		ZombieFsm.State.DEAD:
+			_enter_dead()
+	state_changed.emit(self, prev, next)
+
+
+## The pre-A9 swing: wind up, strike, recover for ATTACK_COOLDOWN.
+func _start_swing() -> void:
+	_swing = Swing.WINDUP
+	_swing_left = _stats.windup
+	_arms(0.9)
+	Sfx.play_at("SFX-DOWN", global_position, 0.5 if kind == "shambler" else 0.7, -6.0) # growl
+
+
+func _tick_swing(delta: float) -> void:
+	if _swing == Swing.NONE:
+		return
+	_swing_left -= delta
+	if _swing_left > 0.0:
+		return
+	if _swing == Swing.WINDUP:
+		_arms(-0.5)
+		swung.emit(self)
+		if _player_alive() and _to_player().length() < _stats.reach + 0.45:
+			_player.take_damage(_stats.damage, global_position)
+		_swing = Swing.RECOVER
+		_swing_left = ATTACK_COOLDOWN
+	else:
+		_arms(0.0)
+		_swing = Swing.NONE
 
 
 func _chase_velocity(delta: float) -> Vector3:
@@ -215,7 +291,7 @@ func _push_bodies() -> void:
 
 ## Bullet / blast entry point.
 func hit(damage: float, point: Vector3, dir: Vector3, _normal: Vector3) -> void:
-	if state == State.DEAD:
+	if state == ZombieFsm.State.DEAD:
 		return
 	hp -= damage
 	var flat := Vector3(dir.x, 0, dir.z).normalized()
@@ -224,16 +300,21 @@ func hit(damage: float, point: Vector3, dir: Vector3, _normal: Vector3) -> void:
 	_set_overlay(_flash_mat)
 	_knock = flat * (2.5 if kind == "shambler" else 4.0)
 	_stagger_left = _stats.stagger
-	if state == State.WINDUP:
-		state = State.RECOVER # a hit interrupts the swipe
-		_state_left = 0.3
+	if _swing == Swing.WINDUP:
+		_swing = Swing.RECOVER # a hit interrupts the swipe
+		_swing_left = 0.3
 		_arms(0.0)
 	if hp <= 0.0:
-		_die(flat)
+		# Death is not left to the next tick: one decision now, whose
+		# "not alive -> DEAD" rule makes the transition (brief revision).
+		_death_dir = flat
+		_decide()
 
 
-func _die(dir: Vector3) -> void:
-	state = State.DEAD
+## Entry action of DEAD (the pre-A9 death).
+func _enter_dead() -> void:
+	var dir := _death_dir
+	_swing = Swing.NONE
 	remove_from_group("zombies")
 	collision_layer = 0
 	collision_mask = Phys.WORLD
