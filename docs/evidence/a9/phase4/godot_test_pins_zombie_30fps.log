@@ -10,9 +10,9 @@ PASS A shambler starts moving when the rise ends (0.717 s after spawn; rise 0.70
 PASS A shambler closes in after the rise (10.00 m -> 8.86 m in 0.6 s)
 
 -- B attack range and onset (shambler) --
-PASS B shambler reaches the player and hits (reach at frame 126, hit at [161])
-PASS B shambler first hit 0.583 s after coming within reach 1.35 m (window 0.483 .. 0.633 s)
-PASS B shambler hits only from within reach + 0.45 m (1.21 m at the hit)
+PASS B shambler reaches the player and hits (reach at frame 126, hit at [162])
+PASS B shambler first hit 0.600 s after coming within reach 1.35 m (window 0.483 .. 0.633 s)
+PASS B shambler hits only from within reach + 0.45 m (1.18 m at the hit)
 
 -- C attack cadence (shambler) --
   3 hits in 5 s, gaps ["1.500", "1.500"]
@@ -25,6 +25,9 @@ PASS D shambler: hit 4 kills it on the same frame (out of group, died x1, kills 
 PASS D shambler: a dead zombie does no damage to an adjacent player (0 hits)
 PASS D shambler: a dead zombie does not chase (moved 0.60 m, the topple slide is 0.6 m)
 PASS D shambler: the corpse is freed 4.92 s after death (topple 0.45 + 3.0 + sink 1.5)
+
+-- E long-range chase (shambler) --
+PASS E shambler spawned 19.0 m away keeps closing in (18.8 m after the rise -> 13.1 m 3 s later)
 
 -- A chase starts at spawn (runner) --
 PASS A runner does not move while rising (max drift 0.000 m in 0.70 s)
@@ -44,8 +47,17 @@ PASS C runner hits are 1.15 s apart (windup 0.25 + recover 0.9), each gap in 1.1
 -- D death (runner) --
 PASS D runner survives 1 hit(s)
 PASS D runner: hit 2 kills it on the same frame (out of group, died x1, kills +1)
+WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
+   at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:123)
 PASS D runner: a dead zombie does no damage to an adjacent player (0 hits)
 PASS D runner: a dead zombie does not chase (moved 0.60 m, the topple slide is 0.6 m)
 PASS D runner: the corpse is freed 4.92 s after death (topple 0.45 + 3.0 + sink 1.5)
 
+-- E long-range chase (runner) --
+PASS E runner spawned 19.0 m away keeps closing in (18.6 m after the rise -> 5.4 m 3 s later)
+
 PASS: 0 failure(s)
+WARNING: 17 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

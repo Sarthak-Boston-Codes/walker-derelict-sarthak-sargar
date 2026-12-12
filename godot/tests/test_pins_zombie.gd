@@ -28,6 +28,9 @@ extends SceneTree
 ##  D  death: 3 hits leave a shambler alive, the 4th kills it (2 for a
 ##     runner): same frame out of the "zombies" group, `died` once, no more
 ##     damage to an adjacent player, no chasing, freed within 5.2 s.
+##  E  long range (added in Phase 5, see A9-LOG): a zombie spawned 19 m
+##     from a standing player keeps closing in for 6 s (wave zombies hunt
+##     across the map; they do not give up at any distance).
 ## Exit 1 on any FAIL.
 
 const SHAMBLER := {"reach": 1.35, "windup": 0.5, "cycle": 1.4, "hits": 4}
@@ -117,6 +120,7 @@ func _run() -> void:
 		await _pin_b(spec[0], spec[1])
 		await _pin_c(spec[0], spec[1])
 		await _pin_d(spec[0], spec[1])
+		await _pin_e(spec[0], spec[1])
 
 	print("\n%s: %d failure(s)" % ["FAIL" if _failures else "PASS", _failures])
 	quit(1 if _failures else 0)
@@ -242,3 +246,23 @@ func _pin_d(kind: String, s: Dictionary) -> void:
 	check(_hurts.is_empty(), "D %s: a dead zombie does no damage to an adjacent player (%d hits)" % [kind, _hurts.size()])
 	check(moved <= 0.7, "D %s: a dead zombie does not chase (moved %.2f m, the topple slide is 0.6 m)" % [kind, moved])
 	check(freed_at > 0 and freed_at * pdt <= 5.2, "D %s: the corpse is freed %.2f s after death (topple 0.45 + 3.0 + sink 1.5)" % [kind, freed_at * pdt])
+
+
+## E: spawned far away, it still comes for the player.
+func _pin_e(kind: String, _s: Dictionary) -> void:
+	print("
+-- E long-range chase (%s) --" % kind)
+	await _clear_zombies()
+	await _place_player(30.5)
+	var z := _spawn(kind, 11.5)
+	var d0 := _flat(z.global_position, player.global_position)
+	await secs(RISE_TIME + 0.1)
+	var d1 := _flat(z.global_position, player.global_position)
+	var closing := true
+	var dprev := d1
+	for i in 6:
+		await secs(0.5)
+		var d := _flat(z.global_position, player.global_position)
+		closing = closing and (d < dprev - 0.3 or d < 2.0)
+		dprev = d
+	check(closing, "E %s spawned %.1f m away keeps closing in (%.1f m after the rise -> %.1f m 3 s later)" % [kind, d0, d1, dprev])

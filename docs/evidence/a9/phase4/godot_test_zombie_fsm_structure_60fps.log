@@ -27,7 +27,7 @@ PASS F3 is bound to no other game action []
 PASS the debug view exists and is off by default
   sentry states: ["IDLE", "ALERT", "CHASE"]; runner states: ["CHASE", "ATTACK", "CHASE", "ATTACK"]
 PASS every state change came through _apply() (state_changed); none unsignalled []
-PASS decisions run once per DECISION_INTERVAL of physics time (29 in 3.00 s, expected 30.0)
+PASS decisions run once per DECISION_INTERVAL of physics time (30 in 3.00 s, expected 30.0)
 PASS with the view off, no zombie carries a debug label
 
 PASS: 0 failure(s)

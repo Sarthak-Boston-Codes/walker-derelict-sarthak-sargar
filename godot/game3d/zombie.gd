@@ -42,7 +42,8 @@ var kind := "shambler"
 var hp := 1.0
 ## A9: the FSM state (ZombieFsm.State). Written only by _apply().
 var state := ZombieFsm.State.CHASE
-## A9: the ambush squad starts IDLE and wakes by distance; waves start CHASE.
+## A9: the ambush squad starts IDLE, wakes by distance and loses interest
+## beyond LOSE_RANGE; wave zombies start CHASE and never lose the player.
 var sentry := false
 ## A9: where in the decision interval this zombie's timer starts, 0..1, so
 ## a pack spreads its decisions over several physics ticks (set by waves.gd).
@@ -59,6 +60,7 @@ var _player: Node3D
 var _repath_left := 0.0
 var _rise_left := RISE_TIME
 var _decide_acc := 0.0
+var _awake := false # the first decision has been taken (after the rise)
 var _swing := Swing.NONE
 var _swing_left := 0.0
 var _death_dir := Vector3.FORWARD
@@ -107,7 +109,6 @@ func _ready() -> void:
 	# Claw up out of the floor.
 	_model.position.y = -1.6
 	Fx.dust(global_position, 16)
-	_decide_acc = clampf(decision_phase, 0.0, 0.999) * ZombieFsm.DECISION_INTERVAL
 	if sentry:
 		_apply(ZombieFsm.State.IDLE)
 
@@ -125,11 +126,19 @@ func _physics_process(delta: float) -> void:
 	else:
 		time_in_state += delta
 		_tick_swing(delta)
-		# The decision tick: a timer driven from _physics_process.
-		_decide_acc += delta
-		if _decide_acc >= ZombieFsm.DECISION_INTERVAL - ZombieFsm.EPS:
-			_decide_acc -= ZombieFsm.DECISION_INTERVAL
+		# The decision tick: a timer driven from _physics_process. The first
+		# decision is on the first tick after the rise (when the pre-A9 code
+		# first checked); then every DECISION_INTERVAL, offset by
+		# decision_phase so a pack spreads its decisions over six ticks.
+		if not _awake:
+			_awake = true
+			_decide_acc = clampf(decision_phase, 0.0, 0.999) * ZombieFsm.DECISION_INTERVAL
 			_decide()
+		else:
+			_decide_acc += delta
+			if _decide_acc >= ZombieFsm.DECISION_INTERVAL - ZombieFsm.EPS:
+				_decide_acc -= ZombieFsm.DECISION_INTERVAL
+				_decide()
 	var desired := Vector3.ZERO
 	if state == ZombieFsm.State.CHASE and _rise_left <= 0.0 and _stagger_left <= 0.0 and _player_alive():
 		desired = _chase_velocity(delta)
@@ -165,6 +174,7 @@ func _decide() -> void:
 		"alive": hp > 0.0,
 		"player_alive": _player_alive(),
 		"distance": _to_player().length(),
+		"lose_range": ZombieFsm.LOSE_RANGE if sentry else INF,
 		"time_in_state": time_in_state,
 		"attack_range": _stats.reach,
 		"can_swing": _stagger_left <= 0.0,

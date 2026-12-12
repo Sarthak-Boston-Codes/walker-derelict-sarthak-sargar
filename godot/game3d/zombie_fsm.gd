@@ -9,6 +9,9 @@ extends RefCounted
 ##   alive          the zombie has hp left
 ##   player_alive   the player is alive (a dead player freezes decisions)
 ##   distance       horizontal distance to the player, metres
+##   lose_range     beyond this the zombie loses interest: LOSE_RANGE for a
+##                  sentry, INF for a wave zombie (waves hunt the player
+##                  across the map, as before A9; brief revision, Phase 5)
 ##   time_in_state  seconds since the zombie entered its current state
 ##   attack_range   the zombie type's reach (game value, brief revision)
 ##   can_swing      not staggered by a hit
@@ -38,12 +41,12 @@ static func decide(state: State, ctx: Dictionary) -> State:
 			if d <= NOTICE_RANGE:
 				return State.ALERT
 		State.ALERT:
-			if d > LOSE_RANGE:
+			if d > ctx.lose_range:
 				return State.IDLE
 			if ctx.time_in_state >= ALERT_TIME - EPS:
 				return State.CHASE
 		State.CHASE:
-			if d > LOSE_RANGE:
+			if d > ctx.lose_range:
 				return State.IDLE
 			if d <= ctx.attack_range and ctx.can_swing:
 				return State.ATTACK
