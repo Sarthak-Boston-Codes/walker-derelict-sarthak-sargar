@@ -1,0 +1,512 @@
+{
+  "metadata": {
+    "title": "DERELICT: Zombie Brains, a State Machine in Godot",
+    "slug": "derelict-a9-tutorial",
+    "kind": "tutorial",
+    "engine": "kokoro",
+    "voice": "am_onyx",
+    "voice_kokoro": "am_onyx",
+    "palette": "derelict-page",
+    "aspect_ratio": "16:9",
+    "fit": "crop",
+    "captions": false,
+    "game": "walker-derelict-sarthak-sargar",
+    "game_code_revision": "cd089f6",
+    "note": "CSYE 7270 Assignment 9 tutorial film, built by Claude Code (A9-RUNBOOK.md Phase 10). Walker order (opening, verdict, Explain, Show, Try, Your Turn, outro) as still cards and framed captures; no Remotion, no presenter persona, no instructor name, handle or credit. Neutral narrator. Every visual is labelled.",
+    "build": {
+      "at": "2026-12-12T21:49:46",
+      "cut": "review",
+      "filled": 17,
+      "of": 17,
+      "slates": [],
+      "skin_warnings": [
+        "NO RENDERABLE BEATS: no beat carries a shot.remotion.pattern or Manim annotation — the pipeline will render NOTHING and every slot becomes a YOU-slate. The sheet was authored without the scene contract."
+      ]
+    }
+  },
+  "beats": [
+    {
+      "beat_id": "B01",
+      "question": "walker opening",
+      "narration_text": "This is a tutorial on one game-AI technique: a finite state machine. It is built into the zombies of DERELICT, a top-down zombie shooter in Godot four point seven, and taught in two small Godot projects with checks you can run.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 16.4,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 15.824,
+      "audio_file": "mp3/beat-B01.mp3",
+      "render_duration_s": 15.833333333333334,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B01.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B02",
+      "question": "verdict",
+      "narration_text": "The verdict first. The state machine runs in the game, the rules are tested through real input at thirty, sixty and a hundred and forty four frames a second, and every earlier test still passes. The starter project fails all three exercise checks with a clear message, and the solution passes them. What is not done yet: no learner has tried the tutorial, so how well it teaches is predicted, not measured.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 28.8,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 21.701,
+      "audio_file": "mp3/beat-B02.mp3",
+      "render_duration_s": 21.733333333333334,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B02.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B03",
+      "question": "explain: states",
+      "narration_text": "Explain. A zombie does a few kinds of thing: it stands about, it notices you, it chases, it swings, it dies. A state machine names them. The zombie is always in exactly one state: idle, alert, chase, attack, or dead. Then a table of transitions: from this state, when this is true, go to that one. Idle becomes alert within eight metres. Alert becomes chase after half a second. Chase becomes attack in reach. That table is the whole brain, and in code it is one function, decide, that reads the facts and returns the next state. It never moves anything.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 40.4,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 31.829,
+      "audio_file": "mp3/beat-B03.mp3",
+      "render_duration_s": 31.833333333333332,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B03.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B04",
+      "question": "explain: decision tick",
+      "narration_text": "Decide does not run every frame. The zombie adds up physics time, and once every tenth of a second it decides. At sixty physics ticks a second that is every sixth tick. Movement still runs every tick, so the walk stays smooth; only the choice is made ten times a second. It lives in physics process, which runs at a fixed rate, so a fast machine and a slow one decide on the same ticks.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 30.0,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 21.893,
+      "audio_file": "mp3/beat-B04.mp3",
+      "render_duration_s": 21.9,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B04.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B05",
+      "question": "explain: hysteresis",
+      "narration_text": "The most common state machine bug is flicker. If a zombie notices you at eight metres and forgets you past eight metres, standing on the line flips it every tick. The fix is hysteresis: two thresholds. Notice at eight, forget only beyond twelve. Between them, nothing changes.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 18.8,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 16.325,
+      "audio_file": "mp3/beat-B05.mp3",
+      "render_duration_s": 16.333333333333332,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B05.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B06",
+      "question": "show: flicker",
+      "narration_text": "Show. On the left, a copy with one threshold, the player pacing between seven and a half and eight and a half metres. The label flips between idle and alert, ten changes. On the right, the finished version: it notices once, then chases, and stays awake.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 18.4,
+      "shot": {
+        "type": "VIDEO",
+        "source": "own",
+        "motion": "footage",
+        "visual_label": "scripted capture"
+      },
+      "actual_duration_s": 14.768,
+      "audio_file": "mp3/beat-B06.mp3",
+      "render_duration_s": 14.8,
+      "build": {
+        "status": "VIDEO",
+        "src": "media\\B06.mp4",
+        "filled_by": "media",
+        "at": "2026-12-12T21:49:46"
+      },
+      "qc": {
+        "contrast_reason": "Full-frame capture (a dark game level or a grey greybox arena) inside a framed panel; contrast is measured on the essential text regions instead of the whole frame.",
+        "contrast_regions": [
+          {
+            "label": "title",
+            "box": [
+              0.05,
+              0.06,
+              0.6,
+              0.155
+            ]
+          },
+          {
+            "label": "capture label",
+            "box": [
+              0.05,
+              0.895,
+              0.95,
+              0.935
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat_id": "B07",
+      "question": "explain: time",
+      "narration_text": "Some rules are about time. The agent keeps time in state, reset on every change, and decide compares it with the alert time. Actions need limits too. A swing is an action, not a state: the zombie stays in attack, and a second small function, should swing, allows a swing only once a full second has passed since the last one.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 24.4,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 18.736,
+      "audio_file": "mp3/beat-B07.mp3",
+      "render_duration_s": 18.766666666666666,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B07.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B08",
+      "question": "show: arena",
+      "narration_text": "Here is the teaching arena from the solution project. The player wanders on a seeded random walk, the same every run. Grey is idle, with the notice ring around it. Yellow is alert. Red is chase and attack. F three hides and shows the view.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 18.0,
+      "shot": {
+        "type": "VIDEO",
+        "source": "own",
+        "motion": "footage",
+        "visual_label": "scripted capture"
+      },
+      "actual_duration_s": 14.405,
+      "audio_file": "mp3/beat-B08.mp3",
+      "render_duration_s": 14.433333333333334,
+      "build": {
+        "status": "VIDEO",
+        "src": "media\\B08.mp4",
+        "filled_by": "media",
+        "at": "2026-12-12T21:49:46"
+      },
+      "qc": {
+        "contrast_reason": "Full-frame capture (a dark game level or a grey greybox arena) inside a framed panel; contrast is measured on the essential text regions instead of the whole frame.",
+        "contrast_regions": [
+          {
+            "label": "title",
+            "box": [
+              0.05,
+              0.06,
+              0.6,
+              0.155
+            ]
+          },
+          {
+            "label": "capture label",
+            "box": [
+              0.05,
+              0.895,
+              0.95,
+              0.935
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat_id": "B09",
+      "question": "show: wall",
+      "narration_text": "The second arena puts a wall in between. The zombie still notices at eight metres, through the wall, because the rule is about distance, not sight. And it walks straight into the wall, because this teaching agent walks in a straight line. Both are limits on purpose, and fixing the first is your turn at the end.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 22.8,
+      "shot": {
+        "type": "VIDEO",
+        "source": "own",
+        "motion": "footage",
+        "visual_label": "scripted capture"
+      },
+      "actual_duration_s": 16.923,
+      "audio_file": "mp3/beat-B09.mp3",
+      "render_duration_s": 16.933333333333334,
+      "build": {
+        "status": "VIDEO",
+        "src": "media\\B09.mp4",
+        "filled_by": "media",
+        "at": "2026-12-12T21:49:46"
+      },
+      "qc": {
+        "contrast_reason": "Full-frame capture (a dark game level or a grey greybox arena) inside a framed panel; contrast is measured on the essential text regions instead of the whole frame.",
+        "contrast_regions": [
+          {
+            "label": "title",
+            "box": [
+              0.05,
+              0.06,
+              0.6,
+              0.155
+            ]
+          },
+          {
+            "label": "capture label",
+            "box": [
+              0.05,
+              0.895,
+              0.95,
+              0.935
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat_id": "B10",
+      "question": "show: game",
+      "narration_text": "The same machine in the game. The ambush squad behind the security door are sentries. Press F three: grey labels and rings. Walk in with real input, and the zombie wakes, chases, and attacks. Every action here is real input; the script only placed the zombies.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 18.4,
+      "shot": {
+        "type": "VIDEO",
+        "source": "own",
+        "motion": "footage",
+        "visual_label": "scripted capture"
+      },
+      "actual_duration_s": 15.536,
+      "audio_file": "mp3/beat-B10.mp3",
+      "render_duration_s": 15.566666666666666,
+      "build": {
+        "status": "VIDEO",
+        "src": "media\\B10.mp4",
+        "filled_by": "media",
+        "at": "2026-12-12T21:49:46"
+      },
+      "qc": {
+        "contrast_reason": "Full-frame capture (a dark game level or a grey greybox arena) inside a framed panel; contrast is measured on the essential text regions instead of the whole frame.",
+        "contrast_regions": [
+          {
+            "label": "title",
+            "box": [
+              0.05,
+              0.06,
+              0.6,
+              0.155
+            ]
+          },
+          {
+            "label": "capture label",
+            "box": [
+              0.05,
+              0.895,
+              0.95,
+              0.935
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat_id": "B11",
+      "question": "show: what testing found",
+      "narration_text": "Testing found two things the brief did not predict. Wave zombies spawn nine to twenty six metres away, so the twelve metre give-up rule left eighteen of thirty standing idle. The pins had not caught it, because every test zombie started within ten metres. A new pin passed on the old code and failed on the new, and wave zombies now never lose the player. Second, the decision tick can delay a first swing by a tenth of a second, which made an older test flaky. The first decision now comes on the tick the zombie finishes rising.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 39.2,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 30.783,
+      "audio_file": "mp3/beat-B11.mp3",
+      "render_duration_s": 30.8,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B11.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B12",
+      "question": "try: run a check",
+      "narration_text": "Try. Open the starter project. The only file you edit is the zombie state machine script, and as given, decide just returns the state it was handed. Run a check from the command line. On the starter, each check ends with one line, assertion failed, saying what the zombie did and what to look at. On the solution, all checks passed.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 24.4,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "recorded test output"
+      },
+      "actual_duration_s": 18.416,
+      "audio_file": "mp3/beat-B12.mp3",
+      "render_duration_s": 18.433333333333334,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B12.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B13",
+      "question": "try: the exercises",
+      "narration_text": "Three exercises, in one file, in order. One: idle to alert at eight metres or closer. The check stands the player at exactly eight, so less-than instead of less-or-equal gets its own message. Two: lose interest only beyond twelve; one threshold gets, the zombie changed state nine times. Three: the alert timer, attack in reach, and the cooldown; no cooldown gets, the zombie swung fifty times in five seconds.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 27.6,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "recorded test output"
+      },
+      "actual_duration_s": 22.043,
+      "audio_file": "mp3/beat-B13.mp3",
+      "render_duration_s": 22.066666666666666,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B13.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B14",
+      "question": "cost",
+      "narration_text": "What does deciding cost? Measured headless at sixty frames a second, three fresh runs: one decision takes about two microseconds. One every six ticks is about a third of a microsecond per zombie per frame, against a budget of twenty. The tick is still worth it, because real facts like line of sight cost far more than a comparison. The price is latency: up to a tenth of a second.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 28.0,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "recorded test output"
+      },
+      "actual_duration_s": 21.147,
+      "audio_file": "mp3/beat-B14.mp3",
+      "render_duration_s": 21.166666666666668,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B14.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B15",
+      "question": "your turn",
+      "narration_text": "Your turn. Open the wall arena in the solution, and give the zombie sight: add a ray from its head to the player into the facts decide reads, and let idle become alert only when it can see you. Then change the wall check to expect idle behind the wall.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 20.0,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 14.939,
+      "audio_file": "mp3/beat-B15.mp3",
+      "render_duration_s": 14.966666666666667,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B15.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B16",
+      "question": "who made what",
+      "narration_text": "Who made what. Claude wrote the brief, the objectives and the exercise designs. Claude Code built the state machine, the tests, the teaching projects and this film. The tutorial text is a draft for the student to rewrite, and the tryout with a learner is still to come.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 19.2,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 15.685,
+      "audio_file": "mp3/beat-B16.mp3",
+      "render_duration_s": 15.7,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B16.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    },
+    {
+      "beat_id": "B17",
+      "question": "outro",
+      "narration_text": "DERELICT: zombie brains, a state machine in Godot.",
+      "voice": "am_onyx",
+      "engine": "kokoro",
+      "estimated_duration_s": 3.2,
+      "shot": {
+        "type": "STILL",
+        "source": "own",
+        "motion": "hold",
+        "visual_label": "constructed on screen"
+      },
+      "actual_duration_s": 4.827,
+      "audio_file": "mp3/beat-B17.mp3",
+      "render_duration_s": 4.833333333333333,
+      "build": {
+        "status": "STILL",
+        "src": "media\\B17.png",
+        "filled_by": "still",
+        "at": "2026-12-12T21:49:46"
+      }
+    }
+  ]
+}

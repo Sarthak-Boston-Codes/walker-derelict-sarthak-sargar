@@ -38,7 +38,7 @@ func _show(a: Node3D) -> void:
 		label.no_depth_test = true
 		label.font_size = 64
 		label.outline_size = 16
-		label.pixel_size = 0.01
+		label.pixel_size = 0.014
 		label.position = Vector3(0, 2.3, 0)
 		a.add_child(label)
 	if ring == null:

@@ -35,3 +35,9 @@ pitch/watchdog.log
 
 # A9 teaching projects: editor cache
 teach/*/.godot/
+
+# A9 film build outputs (mp4/mp3/avi are already ignored above)
+youtube/derelict-a9-tutorial/clips/
+youtube/derelict-a9-tutorial/_qc/frames/
+youtube/derelict-a9-tutorial/build-state.json
+youtube/derelict-a9-tutorial/watchdog.log
