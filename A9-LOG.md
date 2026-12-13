@@ -98,3 +98,9 @@ Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Clau
   No starter run printed a SCRIPT ERROR or a warning: every failure is an assertion.
 - Wrong answers (`docs/evidence/a9/teach/mutations/MUTATIONS.md`): `<` gets the `<=` hint; one threshold gets "changed state 9 times …" (the brief's own example count); no cooldown gets "swung 50 times in 5 s"; a squared distance gets the brief's Exercise 1 message. Assigning `state = State.ALERT` instead of returning it **passes**, because the stub ends with `return state`: predicted learner challenge 4 cannot happen with this starter. Recorded in `teach/REPORT.md`.
 - A real failure on the way: my first shell helper for the wrong-answer copies did not apply three of the edits, and those unmodified copies "passed"; caught by reading the output, redone with `mutate.py`.
+
+## Phase 7 — teaching documents (2026-12-12)
+
+- `teach/TUTORIAL.md` (Explain → Show → Try: states and transitions, the decision tick, hysteresis, timers, the game's version, how to run checks, three exercises, cost, "Your turn"), `teach/DEBUGGING.md` (only real failures from Phases 4–6 with their exact text, plus the messages the checks print for five deliberate wrong answers), `teach/REPORT.md` (O1–O4 mapped to checks, predicted vs actual challenges, tryout pending), `teach/README.md` (opening the projects, running the checks, licence, authorship).
+- The three prose documents carry the header "DRAFT written by Claude. The student is to rewrite the explanations in his own words." The tryout reads "pending: no tryout performed yet; effectiveness is PREDICTED, not measured".
+- Committed separately from code.
