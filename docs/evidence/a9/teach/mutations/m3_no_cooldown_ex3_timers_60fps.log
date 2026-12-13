@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok: ALERT lasted 0.50 s, then CHASE
+  ok: CHASE → ATTACK at 1.0 m
+ASSERTION FAILED: The zombie swung 50 times in 5 s. Swings should be at least ATTACK_COOLDOWN (1.0 s) apart: compare `since_attack` with ATTACK_COOLDOWN in `should_swing()` before swinging.

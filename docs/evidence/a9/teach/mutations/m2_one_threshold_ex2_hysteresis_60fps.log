@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok: awake (ALERT) at 7.5 m
+ASSERTION FAILED: The zombie changed state 9 times while the player moved between 7.5 m and 8.5 m. A single threshold flickers; give 'lose interest' a larger distance than 'notice'.

@@ -1,0 +1,92 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/agent.gd" id="1_agent"]
+[ext_resource type="Script" path="res://scripts/test_player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/debug_view.gd" id="3_debug"]
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(32, 1, 32)
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.32, 0.33, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="floor_mesh"]
+material = SubResource("floor_mat")
+size = Vector3(32, 1, 32)
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="zombie_mat"]
+albedo_color = Color(0.36, 0.62, 0.3, 1)
+
+[sub_resource type="CapsuleMesh" id="zombie_mesh"]
+material = SubResource("zombie_mat")
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="player_mat"]
+albedo_color = Color(0.25, 0.5, 0.95, 1)
+
+[sub_resource type="CapsuleMesh" id="player_mesh"]
+material = SubResource("player_mat")
+radius = 0.35
+height = 1.8
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.08, 0.09, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.62, 0.66, 1)
+ambient_light_energy = 0.6
+
+[node name="ArenaOpen" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 24, 18)
+current = true
+fov = 55.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 4)
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("floor_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("floor_mesh")
+
+[node name="Zombie" type="CharacterBody3D" parent="."]
+script = ExtResource("1_agent")
+target_path = NodePath("../Player")
+
+[node name="Shape" type="CollisionShape3D" parent="Zombie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Zombie"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("zombie_mesh")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12)
+script = ExtResource("2_player")
+
+[node name="Shape" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("player_mesh")
+
+[node name="DebugView" type="Node" parent="."]
+script = ExtResource("3_debug")

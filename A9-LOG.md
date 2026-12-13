@@ -81,3 +81,20 @@ Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Clau
 - `godot/tests/cost_fsm.gd` (one case per process) and `tools/a9_cost.py` (runner: 5 cases × 3 repeats, each a fresh headless process, `--fixed-fps 60`, one at a time). A6 method: frame-to-frame wall time, 60 warm-up + 300 timed frames, empty-scene control, debug view off (asserted).
 - Result (`docs/evidence/a9/cost.md`): the decision layer alone, `_decide()` on a real zombie, 1.95–2.04 µs per call over 60 000 calls; one decision per 6 physics ticks gives **0.00033 ms per zombie per frame**, 0.0099 ms for 30 zombies, against the budget of 0.02 ms per zombie. Within budget. Frame-level upper bounds: 30 idle sentries +0.016 ms per zombie (whole zombie, physics included), 30 chasing zombies +0.026 ms per zombie (navigation, movement, swings, FSM). Decisions per frame measured: 5.00 for 30 zombies (expected 5).
 - The first cost run (before the Phase 4 fixes) is what exposed the wave-zombie bug above; the numbers in `cost.md` are from the rerun on the fixed code. The first run's frame figures drifted 3× between repeats (machine load); the rerun's repeats agree within about 30 %.
+
+## Phase 6 — teaching projects (2026-12-12)
+
+- `teach/solution/` and `teach/starter/`: standalone Godot 4.7.2 projects, greybox only (capsules, boxes, a torus ring; no game assets). Each has `project.godot` (WASD, F3 `toggle_ai_debug`, F4 `toggle_wander`), `arena_open.tscn`, `arena_wall.tscn` (an 8 m wall between zombie and player), `scripts/zombie_fsm.gd` (the learner's file), `scripts/agent.gd` (decision timer in `_physics_process`, straight-line movement, swing counter), `scripts/debug_view.gd`, `scripts/test_player.gd` (WASD, seeded `RandomNumberGenerator` wander, scripted `place_at` / `walk_to` for checks), and `tests/check_base.gd`, `ex1_notice.gd`, `ex2_hysteresis.gd`, `ex3_timers.gd`.
+- Choice (runbook: "choose and document"): **one starter, exercises done in order in the same file**; the ex2 and ex3 checks need Exercise 1 and say so. Other design choices in the brief revision "exercise design as built".
+- `diff -rq teach/starter teach/solution` (caches excluded): only `scripts/zombie_fsm.gd` and the project name in `project.godot` differ. The starter's `decide()` has no transitions and returns the current state; its `should_swing()` is the naive "every tick in ATTACK".
+- Runs, each at 60 fps via `GODOT_PROJECT=teach/<x> bash scripts/run-test.sh <check>.gd 60` (logs `docs/evidence/a9/teach/`):
+
+| Check | starter | solution |
+|---|---|---|
+| ex1_notice.gd | exit 1, `ASSERTION FAILED: IDLE → ALERT never happened: the player stood 6.0 m away for 30 ticks and the zombie stayed IDLE. …` | exit 0, ALL CHECKS PASSED (both arenas; ALERT 1 tick after 8.0 m) |
+| ex2_hysteresis.gd | exit 1, `ASSERTION FAILED: IDLE → ALERT never happened with the player 7.5 m away, … Do Exercise 1 first` | exit 0 (1 change while pacing 7.5 ↔ 8.5 m; IDLE 4 ticks after 12 m) |
+| ex3_timers.gd | exit 1, `ASSERTION FAILED: IDLE → ALERT never happened with the player 7.0 m away, … Do Exercise 1 first` | exit 0 (ALERT 0.50 s; 5 swings in 5 s, gaps 1.00 s) |
+
+  No starter run printed a SCRIPT ERROR or a warning: every failure is an assertion.
+- Wrong answers (`docs/evidence/a9/teach/mutations/MUTATIONS.md`): `<` gets the `<=` hint; one threshold gets "changed state 9 times …" (the brief's own example count); no cooldown gets "swung 50 times in 5 s"; a squared distance gets the brief's Exercise 1 message. Assigning `state = State.ALERT` instead of returning it **passes**, because the stub ends with `return state`: predicted learner challenge 4 cannot happen with this starter. Recorded in `teach/REPORT.md`.
+- A real failure on the way: my first shell helper for the wrong-answer copies did not apply three of the edits, and those unmodified copies "passed"; caught by reading the output, redone with `mutate.py`.
