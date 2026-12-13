@@ -2,7 +2,7 @@
 
 Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Claude). Approvals are "Approved by Claude, pre-authorised in A9-RUNBOOK.md". Nothing here records a check the student has not done.
 
-**NEEDS ME:** (only what the student must do)
+**NEEDS ME:** (only what the student must do; item 1 done for the objectives, exercises and flow; item 4 done)
 1. Rewrite the explanations in `teach/TUTORIAL.md`, `teach/DEBUGGING.md` and `teach/REPORT.md`, the learning objectives and the exercise designs in your own words (they are drafts by Claude).
 2. Run a tryout with a real learner and record it in `teach/REPORT.md` (now "pending").
 3. Your own checks: play the game and meet the ambush squad (sentries) with F3 on; open both teaching projects; do your own fresh-clone walkthrough.
@@ -143,3 +143,10 @@ The student's instruction for this phase: "Continue to Phase 10. Target 5–6 mi
 - The student supplied reworded learning objectives (O1–O4), exercise designs and a short tutorial flow, based on Claude's drafts. Copied verbatim, unedited, into `teach/TUTORIAL.md` ("What you will be able to do", "The exercises", "The tutorial, in short") and `teach/REPORT.md` ("Learning objectives", "Exercise designs"), and the objectives into `SUBMISSION.md`.
 - Labels changed to "Drafted by Claude; reworded by the student." on TUTORIAL.md and REPORT.md, with a note that their longer sections are still Claude's draft text. `teach/DEBUGGING.md` was not reworded and keeps its DRAFT label. Authorship lines updated in `SUBMISSION.md`, `README.md`, `SOURCES.md` and `teach/README.md`. The code, tests and film are not attributed to the student.
 - The tryout, the playtest, the debug view in play and the student's fresh-clone walkthrough stay pending.
+
+## Phase 11 — finish (Claude Code, 2026-12-12)
+
+- The student chose the 1080p review cut as the final film (no 4K) and uploaded it to OneDrive. Link and SHA-256 `fd1859f3a26539dcb544b1f75f9abe3bf0cb2c6a4aaffb8aaa733e4c20180345` (`derelict-a9-tutorial-slate.mp4`, 1920 × 1080, 30 fps, h264 + aac, 316.1 s, 17,621,662 bytes) recorded in `SUBMISSION.md` and `README.md`, both stating it is the 1080p cut.
+- `SUBMISSION.md` authorship shortened to one line at the student's request, keeping the student's rewording and the pending items.
+- This commit is tagged `refs/tags/a9` (new; `a2-redo`, `a3`, `a5`, `a6`, `a7`, `a8`, `a9-source` untouched). Push of `refs/heads/a9-ai` and `refs/tags/a9`: see the report (it needs the student's sign-in).
+- Still the student's: the tryout with a learner, the playtest, the debug view in play, the student's own fresh-clone walkthrough.

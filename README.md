@@ -79,7 +79,7 @@ WASD move · mouse aim (the flashlight follows) · hold left click to fire · R 
 - From A6: impact-burst sizes do not change over life; the wound smoke reads lighter than its background when standing still; barrel-blast hits fire no burst. Earlier: see `docs/archive/`.
 
 ## Final film
-Assignment 9: *link pending: added after upload.* Sources: `youtube/derelict-a9-tutorial/`.
+Assignment 9: [derelict-a9-tutorial-slate.mp4](https://northeastern-my.sharepoint.com/:v:/g/personal/sargar_s_northeastern_edu/IQDSehvKPbq6QaHG4yXKRDeNAdJBJWr9uPNjvxAUUvJSBcw?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=IWGI6b) (the 1080p cut is the final film: 1920 × 1080, 30 fps, 5:16; no 4K master; SHA-256 `fd1859f3a26539dcb544b1f75f9abe3bf0cb2c6a4aaffb8aaa733e4c20180345`). Sources: `youtube/derelict-a9-tutorial/`.
 
 Assignment 8 (pitch): see `pitch/README.md`.
 
