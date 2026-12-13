@@ -1,7 +1,7 @@
 # Zombie brains: a finite state machine in Godot 4
 
-> **DRAFT written by Claude. The student is to rewrite the explanations in his own words.**
-> The learning objectives, exercise designs and this prose are drafts by Claude (via Claude Code). The projects, checks and measurements were built by Claude Code. Until the student rewrites this file, nothing here is the student's own writing.
+> **Drafted by Claude; reworded by the student.**
+> The learning objectives, the exercise designs and the tutorial flow at the top of this file are the student's wording of Claude's drafts, copied verbatim. The longer sections below them (1–6) are still Claude's draft text. The projects, checks and measurements were built by Claude Code.
 
 **For:** a Godot programmer who has written scripts and scenes (variables, functions, `_physics_process`, signals) but never written game AI.
 **Time:** about an hour.
@@ -9,14 +9,31 @@
 
 ## What you will be able to do
 
-| | After this tutorial you can… | Checked by |
-|---|---|---|
-| O1 | represent a character's behaviour as explicit states and make a transition on a distance condition | `ex1_notice.gd` |
-| O2 | stop a state machine flickering at a boundary by using two thresholds (hysteresis) | `ex2_hysteresis.gd` |
-| O3 | use time spent in a state to delay a transition and to rate-limit an action | `ex3_timers.gd` |
-| O4 | say what a decision tick is, why decisions need not run every frame, and what it costs | the cost section below (no automatic check) |
+O1: Describe a zombie's behaviour as clear states (IDLE, ALERT, CHASE, ATTACK, DEAD) and switch between them using the distance to the player.
 
-The tutorial follows **Explain → Show → Try**: each idea is explained, then you watch it run in the finished project (`teach/solution`), then you write it yourself in the starter (`teach/starter`) and a check tells you whether it works.
+O2: Stop a zombie flickering between states by using two different distances: one to notice the player (8 m) and a larger one to lose interest (12 m). This is called hysteresis.
+
+O3: Use the time spent in a state to delay a switch (ALERT lasts 0.5 s before CHASE) and to limit how often an action happens (one swing per second).
+
+O4: Explain why the zombie decides every 0.1 s instead of every frame, and what that costs (almost nothing: about 0.0003 ms per zombie per frame).
+
+Checked by: O1 `ex1_notice.gd`, O2 `ex2_hysteresis.gd`, O3 `ex3_timers.gd`; O4 has no automatic check (section 5).
+
+## The exercises
+
+Exercise 1, notice the player: the learner writes the switch from IDLE to ALERT when the player comes within 8 m. The check fails if a zombie 6 m away stays IDLE, and passes if it switches to ALERT within one decision tick.
+
+Exercise 2, don't flicker: the learner makes the zombie keep chasing until the player is more than 12 m away. The check fails if the zombie changes state many times while the player moves between 7.5 m and 8.5 m, and passes if it changes at most twice.
+
+Exercise 3, time in a state: the learner makes ALERT last 0.5 s before CHASE and limits swings to one per second. The check fails if the zombie swings more than about 5 times in 5 s, and passes with 4 or 5 swings.
+
+## The tutorial, in short
+
+Explain: a state machine means the zombie is always in exactly one state, and rules decide when it moves to another. A single distance threshold makes it flicker at the edge, so use two. Time in a state lets you add delays and cooldowns. Deciding on a 0.1 s timer is cheaper than deciding every frame.
+
+Show: run the arena with F3 on, so the learner sees the state label and the 8 m ring. Compare the flicker with one threshold against the fix with two.
+
+Try: the learner opens the starter, runs the check, reads the failure message, edits decide() in zombie_fsm.gd, and re-runs until it passes. They compare their result with the solution.
 
 ---
 

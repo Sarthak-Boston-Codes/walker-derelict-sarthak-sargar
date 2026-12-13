@@ -1,21 +1,39 @@
 # Teaching report: zombie FSM tutorial (A9)
 
-> **DRAFT written by Claude. The student is to rewrite the explanations in his own words.**
-> The objectives and exercise designs were written by Claude (`CHANGE-BRIEF.md`); the projects, checks, measurements and this draft by Claude Code. The tryout has not happened.
+> **Drafted by Claude; reworded by the student.**
+> The learning objectives and exercise designs below are the student's wording of Claude's drafts (`CHANGE-BRIEF.md`), copied verbatim. The rest of this report is Claude's draft text; the projects, checks and measurements were built by Claude Code. The tryout has not happened.
 
 ## Technique and learner
 
 - **Technique:** a finite state machine for enemy decisions (`IDLE`, `ALERT`, `CHASE`, `ATTACK`, `DEAD`) on a fixed 0.1 s decision tick driven from `_physics_process`, with hysteresis and timers. Built into the game (`godot/game3d/zombie_fsm.gd`) and taught in two standalone projects (`teach/starter`, `teach/solution`).
 - **Learner:** a Godot programmer who knows scripts, scenes, `_physics_process` and signals, and has never written game AI.
 
+## Learning objectives
+
+O1: Describe a zombie's behaviour as clear states (IDLE, ALERT, CHASE, ATTACK, DEAD) and switch between them using the distance to the player.
+
+O2: Stop a zombie flickering between states by using two different distances: one to notice the player (8 m) and a larger one to lose interest (12 m). This is called hysteresis.
+
+O3: Use the time spent in a state to delay a switch (ALERT lasts 0.5 s before CHASE) and to limit how often an action happens (one swing per second).
+
+O4: Explain why the zombie decides every 0.1 s instead of every frame, and what that costs (almost nothing: about 0.0003 ms per zombie per frame).
+
+## Exercise designs
+
+Exercise 1, notice the player: the learner writes the switch from IDLE to ALERT when the player comes within 8 m. The check fails if a zombie 6 m away stays IDLE, and passes if it switches to ALERT within one decision tick.
+
+Exercise 2, don't flicker: the learner makes the zombie keep chasing until the player is more than 12 m away. The check fails if the zombie changes state many times while the player moves between 7.5 m and 8.5 m, and passes if it changes at most twice.
+
+Exercise 3, time in a state: the learner makes ALERT last 0.5 s before CHASE and limits swings to one per second. The check fails if the zombie swings more than about 5 times in 5 s, and passes with 4 or 5 swings.
+
 ## Objectives mapped to checks
 
 | Objective | Exercise | Check | Starter (60 fps) | Solution (60 fps) |
 |---|---|---|---|---|
-| O1 states and a distance transition | 1 | `ex1_notice.gd` | exit 1, ASSERTION FAILED (no `IDLE → ALERT`) | exit 0 |
-| O2 hysteresis | 2 | `ex2_hysteresis.gd` | exit 1, ASSERTION FAILED (needs Exercise 1) | exit 0 |
-| O3 time in a state, rate-limited action | 3 | `ex3_timers.gd` | exit 1, ASSERTION FAILED (needs Exercise 1) | exit 0 |
-| O4 decision tick and its cost | — | not headless-checkable: `TUTORIAL.md` section 5, `docs/evidence/a9/cost.md`, and the tryout | — | — |
+| O1 | 1 | `ex1_notice.gd` | exit 1, ASSERTION FAILED (no `IDLE → ALERT`) | exit 0 |
+| O2 | 2 | `ex2_hysteresis.gd` | exit 1, ASSERTION FAILED (needs Exercise 1) | exit 0 |
+| O3 | 3 | `ex3_timers.gd` | exit 1, ASSERTION FAILED (needs Exercise 1) | exit 0 |
+| O4 | — | not headless-checkable: `TUTORIAL.md` section 5, `docs/evidence/a9/cost.md`, and the tryout | — | — |
 
 Logs: `docs/evidence/a9/teach/`. Every starter failure is an assertion message; no `SCRIPT ERROR` appears in any starter run.
 

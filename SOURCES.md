@@ -187,6 +187,7 @@ No third-party assets: the teaching projects are greybox (capsules, boxes, a tor
 | `godot/game3d/zombie.gd`, `waves.gd`, `game.gd` (3 lines), `godot/project.godot` (one input action) | Claude Code | the edits to existing game files |
 | `godot/tests/test_pins_zombie.gd`, `test_zombie_fsm_rules.gd`, `test_zombie_fsm_structure.gd`, `test_ai_debug_view.gd`, `test_zombie_fsm_determinism.gd`, `cost_fsm.gd`, `tools/a9_cost.py` | Claude Code | |
 | `teach/starter/**`, `teach/solution/**` | Claude Code | projects, scenes, scripts, checks |
-| `teach/TUTORIAL.md`, `teach/DEBUGGING.md`, `teach/REPORT.md` | Claude (drafts, via Claude Code) | labelled DRAFT; the student is to rewrite the explanations |
+| `teach/TUTORIAL.md`, `teach/REPORT.md` | Drafted by Claude; reworded by the student | the learning objectives, exercise designs and tutorial flow are the student's wording, copied verbatim; the other sections are Claude's draft text |
+| `teach/DEBUGGING.md` | Claude (draft, via Claude Code) | labelled DRAFT; not reworded |
 | `teach/README.md`, `CLAUDE.md` (A9 update), `A9-LOG.md`, `README.md` A9 section, this section, `SUBMISSION.md`, `docs/evidence/a9/**` | Claude Code | |
 | `godot/shaders/`, `godot/effects/`, A6 drivers, `low_ammo_driver.gd`, `hud.gd`, `hud_anim.gd`, `player.gd`, the animations | unchanged in A9 | |

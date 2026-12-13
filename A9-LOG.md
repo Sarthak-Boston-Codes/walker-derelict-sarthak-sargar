@@ -137,3 +137,9 @@ The student's instruction for this phase: "Continue to Phase 10. Target 5–6 mi
 - After the arena camera / label change the six teaching checks were re-run: starter 3 × exit 1 on the same assertions, solution 3 × exit 0 (`docs/evidence/a9/teach/`).
 - Committed: the film sources (`make_sheet.py`, `pad_narration.py`, `make_film.py`, `captures/routes/*.gd`, `beat_sheet.json`, `media/*.png`, the paperwork, `gates/review/REPORT.md`, `run_compile_win.py`, `watchdog.ps1`); no mp4, mp3, avi or wav.
 - **Review cut (not committed, ignored):** `C:\Users\sarth\Game Development\walker-a9\youtube\derelict-a9-tutorial\derelict-a9-tutorial-slate.mp4`.
+
+## Phase 11, part 1 — the student's wording (Claude Code, 2026-12-12)
+
+- The student supplied reworded learning objectives (O1–O4), exercise designs and a short tutorial flow, based on Claude's drafts. Copied verbatim, unedited, into `teach/TUTORIAL.md` ("What you will be able to do", "The exercises", "The tutorial, in short") and `teach/REPORT.md` ("Learning objectives", "Exercise designs"), and the objectives into `SUBMISSION.md`.
+- Labels changed to "Drafted by Claude; reworded by the student." on TUTORIAL.md and REPORT.md, with a note that their longer sections are still Claude's draft text. `teach/DEBUGGING.md` was not reworded and keeps its DRAFT label. Authorship lines updated in `SUBMISSION.md`, `README.md`, `SOURCES.md` and `teach/README.md`. The code, tests and film are not attributed to the student.
+- The tryout, the playtest, the debug view in play and the student's fresh-clone walkthrough stay pending.

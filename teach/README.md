@@ -4,9 +4,9 @@ Teaching materials for Assignment 9: one game-AI technique (a finite state machi
 
 | Path | What it is |
 |---|---|
-| `TUTORIAL.md` | The tutorial: Explain → Show → Try, the three exercises, the cost of a decision tick, an extension. **Draft by Claude.** |
+| `TUTORIAL.md` | The tutorial: Explain → Show → Try, the three exercises, the cost of a decision tick, an extension. **Drafted by Claude; reworded by the student** (objectives, exercises, flow). |
 | `DEBUGGING.md` | Real failures met while building it, with the exact messages. **Draft by Claude.** |
-| `REPORT.md` | Objectives mapped to checks, predicted vs actual challenges, the tryout (pending). **Draft by Claude.** |
+| `REPORT.md` | Objectives mapped to checks, predicted vs actual challenges, the tryout (pending). **Drafted by Claude; reworded by the student** (objectives, exercises). |
 | `starter/` | The project the learner works in. `scripts/zombie_fsm.gd` has no transitions yet. |
 | `solution/` | The same project with `zombie_fsm.gd` finished. |
 | `LICENSE` | MIT, for everything in `teach/`. |
@@ -39,4 +39,4 @@ On the starter every check ends with an `ASSERTION FAILED:` line and exit code 1
 
 ## Who made what
 
-The learning objectives, exercise designs and the prose in `TUTORIAL.md`, `DEBUGGING.md` and `REPORT.md` are drafts written by Claude, labelled as such, until the student rewrites them. The projects, scripts, scenes and checks were written by Claude Code. The tryout with a learner and the student's own checks have not been done yet.
+The learning objectives, exercise designs and tutorial flow in `TUTORIAL.md` and `REPORT.md` were drafted by Claude; reworded by the student. The rest of their prose, and `DEBUGGING.md`, are Claude's draft text. The projects, scripts, scenes and checks were written by Claude Code. The tryout with a learner and the student's own checks have not been done yet.
