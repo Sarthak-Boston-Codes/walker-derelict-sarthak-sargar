@@ -1,0 +1,3 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ASSERTION FAILED: IDLE → ALERT never happened with the player 7.0 m away, so there is no ALERT to time. Do Exercise 1 first (run ex1_notice.gd).

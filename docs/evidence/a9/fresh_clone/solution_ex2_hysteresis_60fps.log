@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok: awake (ALERT) at 7.5 m
+  ok: 1 state change(s) while the player paced 7.5 ↔ 8.5 m (at most 2)
+  ok: still CHASE after 2 s at 10 m
+  ok: back to IDLE 4 tick(s) after the player passed 12 m (at 12.33 m)
+ALL CHECKS PASSED

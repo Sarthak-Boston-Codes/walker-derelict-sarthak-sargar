@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  ok: ALERT lasted 0.50 s, then CHASE
+  ok: CHASE → ATTACK at 1.0 m
+  ok: 5 swings in 5 s, gaps ["1.00", "1.00", "1.00", "1.00"] s
+  ok: ATTACK → CHASE at 3.0 m
+ALL CHECKS PASSED

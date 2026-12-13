@@ -1,0 +1,36 @@
+game3d_smoke_test.tscn 60 0
+game3d_soak_test.tscn 60 0
+showcase_3d_test.tscn 60 0
+trigger_count_test.tscn 60 0
+low_ammo_test.gd 30 0
+low_ammo_test.gd 60 0
+low_ammo_test.gd 144 0
+test_materials.gd 60 0
+calibrate_normal_map_check.gd 60 0
+test_impact_burst_config.gd 60 0
+test_impact_burst_state.gd 60 0
+test_wound_smoke_config.gd 60 0
+test_wound_smoke_state.gd 60 0
+test_pins_player.gd 60 0
+test_keycard_spin_readback.gd 60 0
+test_pistol_reload_readback.gd 60 0
+test_hud_anim_structure.gd 60 0
+test_hud_anim_state.gd 60 0
+test_pistol_reload_edges.gd 60 0
+test_two_clocks.gd 60 0
+test_two_clocks.gd 30 0
+test_pins_zombie.gd 30 0
+test_pins_zombie.gd 60 0
+test_pins_zombie.gd 144 0
+test_zombie_fsm_rules.gd 30 0
+test_zombie_fsm_rules.gd 60 0
+test_zombie_fsm_rules.gd 144 0
+test_zombie_fsm_structure.gd 60 0
+test_ai_debug_view.gd 60 0
+test_zombie_fsm_determinism.gd 60 0
+teach/starter ex1_notice.gd 60 1
+teach/starter ex2_hysteresis.gd 60 1
+teach/starter ex3_timers.gd 60 1
+teach/solution ex1_notice.gd 60 0
+teach/solution ex2_hysteresis.gd 60 0
+teach/solution ex3_timers.gd 60 0

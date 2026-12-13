@@ -2,7 +2,11 @@
 
 Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Claude). Approvals are "Approved by Claude, pre-authorised in A9-RUNBOOK.md". Nothing here records a check the student has not done.
 
-**NEEDS ME:** (filled in as phases finish)
+**NEEDS ME:** (only what the student must do)
+1. Rewrite the explanations in `teach/TUTORIAL.md`, `teach/DEBUGGING.md` and `teach/REPORT.md`, the learning objectives and the exercise designs in your own words (they are drafts by Claude).
+2. Run a tryout with a real learner and record it in `teach/REPORT.md` (now "pending").
+3. Your own checks: play the game and meet the ambush squad (sentries) with F3 on; open both teaching projects; do your own fresh-clone walkthrough.
+4. After the film is built (Phase 10): upload it to OneDrive and send the link; Phase 11 then adds it, tags `a9` and pushes.
 
 ## Phase 0 — worktree and baseline (2026-12-12)
 
@@ -104,3 +108,15 @@ Work log written by Claude Code while executing `A9-RUNBOOK.md` (written by Clau
 - `teach/TUTORIAL.md` (Explain → Show → Try: states and transitions, the decision tick, hysteresis, timers, the game's version, how to run checks, three exercises, cost, "Your turn"), `teach/DEBUGGING.md` (only real failures from Phases 4–6 with their exact text, plus the messages the checks print for five deliberate wrong answers), `teach/REPORT.md` (O1–O4 mapped to checks, predicted vs actual challenges, tryout pending), `teach/README.md` (opening the projects, running the checks, licence, authorship).
 - The three prose documents carry the header "DRAFT written by Claude. The student is to rewrite the explanations in his own words." The tryout reads "pending: no tryout performed yet; effectiveness is PREDICTED, not measured".
 - Committed separately from code.
+
+## Phase 8 — fresh-clone walkthrough (Claude Code, 2026-12-12)
+
+- `git clone --branch a9-ai --single-branch` of the worktree into `C:\Users\sarth\Game Development\a9-fresh-clone` at `e94c0d0`.
+- Imports: `teach/starter` exit 0, `teach/solution` exit 0. `godot` (the game): **the first headless import crashed** (`Segmentation fault`, exit 139, no message before it); the second import exited 0. Recorded, not investigated further (the A7 log also notes trouble on first runs after a fresh import).
+- Runs in the clone (`docs/evidence/a9/fresh_clone/exit_codes.txt`): every game suite (21 earlier runs, pins at 30 / 60 / 144, rules at 30 / 60 / 144, structure, debug view, determinism): **30 of 30 exit 0**. Teaching checks: starter ex1 / ex2 / ex3 exit 1, each on an `ASSERTION FAILED:` line; solution ex1 / ex2 / ex3 exit 0.
+- **The student's own fresh-clone walkthrough: pending: not yet performed by the student.** Also pending: the playtest of the sentries in the game, the debug view in play (F3), and the tryout with a learner.
+
+## Phase 9 — source submission point (Claude Code, 2026-12-12)
+
+- `SUBMISSION.md` rewritten with the A9 fields (the A7 version is in history at `a7`): repository, tag `a9-source` with the note that a commit cannot contain its own hash, technique, learner, objectives, materials, check results, tryout "pending", film URL and SHA-256 "pending", sources and AI contribution, known limitations. `README.md` gains an A9 section and the A9 commands; `SOURCES.md` an A9 section.
+- This commit is tagged `refs/tags/a9-source` (a new tag; no existing tag touched), and `refs/heads/a9-ai` and `refs/tags/a9-source` are pushed to `origin`. `derelict-a9-source.zip` is built with `git archive -o ..\derelict-a9-source.zip refs/tags/a9-source`.
