@@ -1,51 +1,62 @@
-# TEST-REPORT.md — DERELICT
+# TEST-REPORT.md: DERELICT, Assignment 7 (two animations)
 
-Source revision: f88f58d (game code; later commits are documentation only)
-Engine version: Godot 4.7.2 (stable)
+Authorship: the sheet generator, clips, rig, `HudAnim`, tests, pins, previews, captures, strip readings and this report were written by Claude Code. The brief, its predictions, the phase table, the cycle spec and the approvals were written by Claude. Every result below was run by Claude Code; strip readings are labelled "read by Claude". Nothing here is a check the student performed. Those rows say **pending: not yet performed by the student**, and the student's checks live in `HUMAN-CHECK-NOTES.md`. The A6 report is archived at `docs/archive/TEST-REPORT-a6.md`.
 
-| Check | Evidence to collect | Result |
+- **Source revision:** game, clip and rig source as of `0d8710e` (tuning r2; later commits change tests, captures and documents, plus one `.uid` file). Final test run at `a48c684`. Logs: `docs/evidence/a7/final/`.
+- **Godot:** 4.7.2.stable.official.ed1daf0bf, Windows 11 Home.
+- **Renderer:** Forward+ (`project.godot:15`; no `rendering_method` line), D3D12, NVIDIA GeForce RTX 4050 Laptop GPU for windowed captures. Headless runs use the dummy renderer: clips advance and structure can be read, but nothing is drawn.
+- **Runner:** every test through `scripts/run-test.sh <test> <fps|realtime> [timeout]`, which fails on SHADER ERROR, SCRIPT ERROR or Failed loading resource. No A7 test awaits audio, so all run at a pinned frame rate.
+- **Counts:** "PASS lines" = `grep -c '^PASS'` on the log. This includes the final `PASS: 0 failure(s)` line, the same way the A6 counts were taken.
+
+## Use It: results table
+
+| Rule / check | Checked by | Result |
 |---|---|---|
-| Startup and controls | Scene runs from a fresh copy; movement and every state change work | PASS. Author playtest: WASD movement works as expected. Right-mouse aim and left-click fire confirmed — clicking fires on the zombie. Both mute keys confirmed individually and together (see Muted play row). |
-| Character against the sheet | In-engine screenshots of each state beside the character sheet poses; collision mismatches noted | States trigger correctly through actual play: idle/walk while moving, aim/shoot on input, hurt on zombie contact, recover afterward, celebrate at the exit. Readability against the final floor art was flagged as a limitation during development (see Known limitations) — not separately re-confirmed in this playtest. |
-| Storyboard against the slice | Each panel the slice covers, beside an in-engine screenshot; differences listed | PASS, and more complete than a clean run: author playtest covered panel 3 (encounter), panel 4 (success — zombie shot and killed), panel 5 (failure — caught by the zombie), panel 6 (recovery — continued after), and panel 7 (end of session — reached the exit, game ended). Panels 1 and 2 are design-view only and not gameplay-covered by design. (Panel numbers follow STORYBOARD.md, not CHANGE-BRIEF's off-by-one asset table.) |
-| Sound events | Each of the 4 events produces exactly one sound per occurrence, including rapid repeats and a held input | SFX-SHOT and SFX-HURT specifically confirmed by ear during play (shot sound on click; an audible hurt cue on zombie contact). SFX-DOWN and SFX-CLEAR's *triggering events* both occurred during play (the zombie died; the exit was reached and ended the session) but their specific sounds weren't separately called out by the player. One-trigger-per-event is additionally confirmed by the automated check below, independent of by-ear confirmation. |
-| Music | The loop repeats without a click or gap; pause and end behave as predicted | MUS-LOOP confirmed smooth by ear, no reported click or gap. End: on reaching the exit, MUS-LOOP fades out over 1.5 s as SFX-CLEAR plays, as CHANGE-BRIEF predicts — verified by a scripted check during development (−30 dB at 0.75 s, stopped once the fade ends, also with Music muted) and confirmed by ear in the author playtest. Pause: the slice has no pause menu, so pause behavior isn't applicable. |
-| Muted play | The slice can still be played and understood with all sound muted | M and N each confirmed to mute their own channel independently, and confirmed to mute both at once when pressed together. A full run was completed with both muted. The specific visual cues used to follow the action while muted weren't separately described. |
-| Automated check | At least one automated check you added, for example counting sound triggers per event during a scripted input sequence, with its command and result | `godot --headless --path godot res://tests/trigger_count_test.tscn`. Checks all 16 asset IDs resolve, then five scripted scenarios against the real main scene: SFX-SHOT fires once on a single held fire, and is capped at the 0.55s shot-spacing limit under rapid-fire; SFX-HURT fires exactly once across the full hit chain even when held on the zombie; SFX-DOWN fires exactly once even when hit multiple times in one frame; SFX-CLEAR fires exactly once across repeated exit entries. Exit code 0, 0 failures. |
+| Every track resolves to a real node and property (branched on track type) | `test_keycard_spin_readback.gd` @60, `test_pistol_reload_readback.gd` @60 | PASS: `track_problems` empty for `KeycardIcon:frame`, `Body:rotation`, `Body/Slide:position:x`, `Body/Mag:position:y` and RESET's three tracks |
+| Spin: 8 keys at k/12, values 0–7, discrete, `LOOP_LINEAR`, step 1/12, length 8/12, keys inside the sheet, no duplicate across the wrap, last-key-to-length gap = key interval, sheet 8 cells of 64 × 64 | keycard read-back @60 | exit 0, **32 PASS lines**, 0 FAIL. Largest key-time error 2.0e-8 s; played headless the sprite shows 0…7, then 0 after the wrap |
+| Reload: key times and values against the brief's table (within 1/48 s), easing per key, step 1/24, `LOOP_NONE`, length = `RELOAD_TIME` read from `player.gd` (1.25 s), RESET covers every keyed property | reload read-back @60 | exit 0, **57 PASS lines**, 0 FAIL. Key-time error 0; f21 expects −24 px since tuning r2 |
+| States, transitions, clip per state, one authority, autoplay empty, PAUSABLE, PROCESS_IDLE, `current_animation` | `test_hud_anim_structure.gd` @60 | exit 0, **51 PASS lines**. Tables equal the brief's; exactly 2 AnimationPlayers in the HUD; source scan: only `hud_anim.gd` touches the rigs (game.gd only attaches it), and it writes no animated property and uses no tween; paused tree → neither player can process |
+| HudAnim plays the right clip on the right state, through real input | `test_hud_anim_state.gd` @60: R / Escape key events and fire button events through `Input.parse_input_event`; death by a real shambler swipe; keycard by placing the player on it | exit 0, **34 PASS lines**. R → RELOAD, `current_animation` "reload"; the clip runs to 1.2167 s, then HOLD at the RESET pose; Escape mid-reload freezes the clip at 0.3333 s and `_reload_left` at 0.9000 s for 60 frames, and unpausing continues; death mid-reload → DEAD, clip stopped, pose (0, 0, 0) on the `died` signal; keycard → SPINNING, all 8 cells within 1.5 s |
+| Pins: state order, FIRE_INTERVAL, RELOAD_TIME as the gap between the two signals, MAG_SIZE, refill at `reload_changed(false)`, fire locked | `test_pins_player.gd` @60, before wiring and after | exit 0, **19 PASS lines** both times, identical. Order READY, FIRE, RELOAD, READY, FIRE; shots 9 frames apart (0.15 s); reload 75 frames = 1.2500 s; refill 10 → 15 on the `reload_changed(false)` frame. **No pin changed**, as the brief predicted |
+| Interrupts at each phase boundary (ticks 29–31, 59–61, 74–76): fire, second reload, death | `test_pistol_reload_edges.gd` @60 | exit 0, **98 PASS lines**. Fire ignored until the refill on tick 75 (a press on 75 fires on 75, after the refill); a second R never restarts the clip (position = (tick − 1)/60 exactly); death stops the clip and resets the pose on the same tick; tick 75 HOLD, and fire on tick 76 fires |
+| The two clocks | `test_two_clocks.gd` @60 and @30, 5 reloads each | exit 0 both. The game ends the reload on tick 75 / 38, and an unstopped clip finishes on tick 76 / 39: **largest disagreement 0.0167 s at 60 fps, 0.0333 s at 30 fps, exactly one frame** on every reload. The brief predicted "under one frame": not met (brief revision 2026-11-20) |
+| Mutation 1: a rig track's property renamed in the clip | reload read-back | **exit 1** (`Node2D has no property 'positon'`) |
+| Mutation 2: spin `loop_mode` → LOOP_NONE | keycard read-back | **exit 1** |
+| Mutation 3: one frame key → 8 | keycard read-back | **exit 1** (key outside the sheet; Godot prints `Index p_frame = 8 is out of bounds`) |
+| Mutation 4: delete `godot/.godot`, reimport, re-run read-backs | both read-backs | **exit 0 / 0**, not a failure: the clips are `.tres` text and RESET lives in the scene, so a reimport rebuilds only the sheet's `.ctex`. Recorded in `docs/evidence/a7/mutations/README.md` |
+| Phases read as distinct; the rig's look over dark and light floor | reload strips r0, r1, r2 (fixture captures, read by Claude) | Rest at 10, magazine out and gun tilted at 26, seated with the slide racked at 39–41, level at 48. r1 moved the rig up 80 px (the magazine had been clipped by the window); r2 deepened the rack (−14 → −24 px). Every listed frame matched its prediction; both kept. TUNING.md |
+| The cycle has no visible seam; registration | keycard strips r0 light and dark (read by Claude) | 8 distinct cells in order; cell 7 → cell 0 with no repeat; bounding-box centre within 0.5 px across cells. TUNING.md |
+| Every tuning revision: the student's verdict in the running game | the student | **pending: not yet performed by the student** (reload r0, r1, r2; keycard r0) |
+| Claude's strip readings against the student's own view | the student | **pending: not yet performed by the student** |
+| HUMAN CHECK: cycle seam over five wraps, the reload in play with an interrupt in each phase, keycard registration, both backgrounds | the student | **pending: not yet performed by the student** (`HUMAN-CHECK-NOTES.md`) |
 
-## Inspect-and-revise cycle
-**Observed:** after the real character art was wired in and rotated to face "north," the sprite rendered upside-down at the default facing. **Changed:** measured the actual cause by rendering the real poses at all four facings with the aim direction drawn as a line, rather than guessing — this showed the art has a baked-in fixed-elevation perspective (not true top-down), so no single rotation offset could make every facing upright, and separately that the drawn weapon didn't point where shots actually went. **Why:** switched from free 360° rotation to mirroring left/right plus a capped ±30° tilt toward the aim direction (Option C) — the sprite is now upright at every facing, at the documented cost of the weapon not always pointing exactly at the shot when aiming straight up or down.
+## Earlier suites (baseline at a6d11e3 before any A7 change; final at a48c684)
 
-## Playtester
-Author playtest, sound on. Controls (WASD, aim, fire, M, N) all worked as expected. Encountered the zombie, got caught once (hurt sound, briefly unable to act, then recovered and continued — no death or restart, matching the hurt/recover design rather than a game-over), then shot and killed the zombie and reached the exit, ending the session. Repeated a full run with both music and effects muted — confirmed both keys produce full silence together, and completed the run. Not specifically observed: readability of the aim mirror/tilt in motion, whether two fast shots sound jarring cutting off, and specific by-ear confirmation of the SFX-DOWN and SFX-CLEAR sounds individually (their triggering events were reached).
-
-## Known limitations (carried from development, not from this playtest)
-- Player readability against the final floor art (related to, but distinct from, predicted failure case #4).
-- Floor art details (walls, machinery, doorway gaps) don't match the actual collision shapes — cosmetic only, collision itself is correct.
-- Exit marker sits on the catwalk grating in the floor art — reads less clearly there, but still fully functional.
-- CHAR-GRABBED-FAIL and CHAR-HURT are both off-palette (blue-grey rather than the specified olive/tan).
-- CHAR-IDLE's baked-in flashlight beam direction doesn't match the implied light direction in CHAR-AIM/CHAR-SHOOT-FOLLOWTHROUGH.
-- CHAR-WALK/CHAR-RECOVER/CHAR-CELEBRATE are drawn from a slightly different art angle and come out larger than the other five poses.
-- The flashlight/darkness mechanic from CONCEPT.md's art direction was not built in this slice (predicted failure case #4 — not tested, not fixed).
-- The zombie can re-grab the player if they stand still through the full hurt/recover/invulnerability window (~2.8s) — documented in CHANGE-BRIEF.md Revisions, not rebuilt.
-
-## Assignment 3 — 3D assets
-
-Blender: 5.2.2 LTS (build hash d13f752e3b9c). Godot: 4.7.2.stable.official.ed1daf0bf.
-
-| Check | Evidence to collect | Result |
+| Suite | Baseline | Final |
 |---|---|---|
-| Interface notes | Six parts in own words + screenshot | See BLENDER-NOTES.md |
-| Size | Dimensions match brief, both in Blender and Godot | All three confirmed exact matches, verified both in Blender (get_scene_info) and in the exported .glb files: SupplyCrate 0.5x0.5x0.5m, RustedBarrel 0.6m dia x 0.9m tall, Medkit 0.3x0.2x0.15m. |
-| Upright and scale | Stands correctly; node scale 1,1,1 | PASS, automated check (`showcase_3d_test.gd`): all three read rotation 0,0,0 and scale 1,1,1 after export. |
-| Origin | Sits on floor, doesn't float | PASS, automated check: all three bases sit on the floor plane within 1mm. |
-| Triangle count | Within budget | SupplyCrate 36/100, RustedBarrel 44/200, Medkit 48/150 — all within budget. |
-| Imports and appears | All three import without error, appear in scene | PASS — confirmed by the automated check (exit 0) and by direct human viewing in the Godot 3D editor. |
-| HUMAN CHECK: look | Walk the camera around each asset, including behind and below | Done, author's own session in the Godot editor (not the automated check). Orbited the showcase scene: the crate reads as a wooden crate, the barrel as a rusted drum, the medkit as a white case with a red cross — all three recognisable at a glance. Viewed from behind and below: no missing faces or obvious breakage; shadows read as slightly small; the underside of the floor plane is a plain flat gray surface, as expected for a single-sided floor plane. |
-| What Claude got wrong | At least one thing | Two real instances: (1) the showcase camera's first transform was written with rows in the wrong order, which pointed it at the sky — caught and fixed before any commit, and before any passing screenshot was taken; (2) the medkit's red cross was initially too small to read clearly from the showcase camera's original angle — required both enlarging the cross geometry and re-angling the camera to actually resolve, not just one fix alone; this was found after the showcase was first committed, and the fix landed in its own separate later commit, 343a90c. |
+| game3d_smoke_test.tscn @60 | exit 0, 27 ok | exit 0, 27 ok |
+| game3d_soak_test.tscn @60 | exit 0, PASS | exit 0, PASS |
+| showcase_3d_test.tscn @60 | exit 0, 3 rows ok | exit 0, 3 rows ok |
+| trigger_count_test.tscn @60 | exit 0, 5 rows ok | exit 0, 5 rows ok |
+| low_ammo_test.gd @30 / 60 / 144 | exit 0, 36 PASS lines each | exit 0, 36 each |
+| test_materials.gd @60 | 75 | 75 |
+| calibrate_normal_map_check.gd @60 | 1 | 1 |
+| test_impact_burst_config.gd @60 | 109 | 109 |
+| test_impact_burst_state.gd @60 | 35 (the first run after the fresh import failed its two-hit section and was re-run 3×: see Limits) | 35 |
+| test_wound_smoke_config.gd @60 | 40 | 40 |
+| test_wound_smoke_state.gd @60 | 22 | 22 |
 
-## Inspect-and-revise cycle
-**Observed:** after building the medkit and viewing it in the Godot showcase at the planned camera angle, the red cross — the one visual feature meant to identify it as a pickup — was only a few pixels and didn't read. **Changed:** enlarged the cross's arms from 0.12x0.04m to 0.14x0.045m (kept at the same 1cm height to stay within the medkit's approved 0.15m total height), and separately raised the showcase camera (1.3m to 1.6m) and tilted it more steeply down (-20° to -35° pitch), since the shallow angle alone was hiding the medkit's top regardless of cross size. **Why:** the enlarged cross alone was a small improvement; the real fix needed addressing the camera angle too, confirmed by re-running the automated check (still 0 failures) and a new screenshot showing the cross clearly on the medkit.
+No final log contains SHADER ERROR, SCRIPT ERROR or Failed loading resource. `git diff --stat godot/shaders/` printed nothing after every phase. The only edit to an existing game file is 4 added lines in `game.gd`; `hud.gd` and `player.gd` are unchanged.
 
-## Playtester
-Author's own session, walking the Godot 3D viewport camera around all three assets including from behind and below (see HUMAN CHECK row above for the specific observations).
+## What no headless run can show
+
+What either clip looks like, whether the reload's three phases feel distinct in play, whether the keycard catches the eye in peripheral vision, whether the cycle's seam is invisible over many wraps, and how the rig reads over the real level while moving. The strips are fixture evidence read by Claude, not the student's verdict.
+
+## Limits
+
+- Every human check and tuning verdict is pending: not yet performed by the student.
+- The clip trails the game's reload timer by one frame (it holds position 0 on the tick after `play()`); HudAnim's RESET on `reload_changed(false)` replaces the clip's last frame. Gameplay timing is unaffected.
+- The keycard icon is small (a 26 px card at 1280 × 720); whether it is noticeable is the student's check.
+- Fixtures: the keycard pickup places the player on the card rather than walking there, and the edge test's deaths call the game's own `take_damage()` so they land on an exact tick. The state test's death is real zombie contact.
+- `test_impact_burst_state.gd` (A6) failed once on the first run after a fresh import (one hit instead of two), then passed 3/3 and in every later run.
+- The brief's sheet section put the back face on cells 4–7; the generator follows a turning card (back on 3–5) instead (brief revision 2026-11-20, sheet).

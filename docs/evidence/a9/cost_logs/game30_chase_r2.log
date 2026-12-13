@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+RESULT {"case":"game30_chase","frame":{"mean":1.12277666666667,"median":0.996,"n":300,"p95":1.971,"sd":0.327429860360285},"states":{"ATTACK":2,"CHASE":28}}
+WARNING: 17 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

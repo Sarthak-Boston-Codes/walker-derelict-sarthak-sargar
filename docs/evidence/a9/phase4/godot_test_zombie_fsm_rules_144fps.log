@@ -1,0 +1,47 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+== test_zombie_fsm_rules ==
+  physics delta 0.016667 s, process delta 0.006944 s, decision tick 6 physics frames
+
+-- start states --
+PASS R7 a wave-spawned zombie starts CHASE (CHASE)
+PASS the ambush squad starts IDLE (["IDLE", "IDLE", "IDLE"])
+PASS the squad stays IDLE with the player beyond NOTICE_RANGE, behind the wall
+
+-- R1-R6, one sentry shambler at x = -8.0, z = -12.0 --
+PASS R2 IDLE with the player standing at 10.00 m for 1 s (IDLE)
+PASS R2 IDLE with the player standing at 8.01 m for 1 s (IDLE)
+  [phys   308] IDLE -> ALERT at 7.75 m
+PASS R1 first approach: IDLE -> ALERT (IDLE -> ALERT)
+PASS R1 first approach: not before 8 m (decided at 7.75 m, 2 frame(s) after crossing)
+PASS R1 first approach: within one decision tick of crossing 8 m (2 of at most 6 frames)
+  [phys   338] ALERT -> CHASE at 7.05 m
+PASS R3 ALERT leads to CHASE (ALERT -> CHASE)
+PASS R3 ALERT lasted 0.500 s (ALERT_TIME 0.50 s, at most one tick more)
+  [phys   440] CHASE -> IDLE at 12.00 m
+PASS R4 hysteresis: one change only, CHASE -> IDLE, over the run (["CHASE->IDLE@12.00m"])
+PASS R4 the player spent 1.20 s between 8 m and 12 m with no state change
+PASS R4 IDLE 0 frame(s) after the distance passed 12 m (decided at 12.00 m; at most 6)
+  [phys   518] IDLE -> ALERT at 7.93 m
+PASS R1 second approach: IDLE -> ALERT (IDLE -> ALERT)
+PASS R1 second approach: not before 8 m (decided at 7.93 m, 0 frame(s) after crossing)
+PASS R1 second approach: within one decision tick of crossing 8 m (0 of at most 6 frames)
+  [phys   548] ALERT -> CHASE at 7.23 m
+  [phys   740] CHASE -> ATTACK at 1.19 m
+PASS the zombie reaches the player and enters ATTACK (ATTACK at 1.19 m)
+  3 swings in 5 s, gaps ["1.500", "1.500"]
+PASS R5 the zombie swings repeatedly at an adjacent player (3 swings in 5 s)
+PASS R5 swings at least ATTACK_COOLDOWN apart: shortest gap 1.500 s (brief 1.0 s; game swing cycle 1.40 s)
+  [phys  1079] ATTACK -> DEAD at 1.91 m
+  shots fired 5, aim_point (0.800743, 0.95, -11.9067), zombie at (0.786001, 0.0, -11.91095)
+PASS R6 shot with real input, the zombie becomes DEAD (DEAD, hp 0)
+PASS R6 it stays DEAD for 2.5 s with no further transition
+PASS R6 a dead zombie does not swing or hurt (0 swings, 0 hits)
+PASS R6 a dead zombie does not move (0.000 m) or decide (0 new decisions)
+
+PASS: 0 failure(s)
+WARNING: 17 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

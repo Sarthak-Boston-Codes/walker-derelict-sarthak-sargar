@@ -1,136 +1,113 @@
-# CHANGE-BRIEF.md — DERELICT
+# CHANGE-BRIEF.md — Assignment 9: teach one game-AI technique (a finite state machine for zombies)
 
-Started from: empty Godot 4 project. Top-down 2D, single-room slice.
+Game: DERELICT, a top-down 3D zombie shooter (Godot 4.7.2, Forward+). This file replaces the Assignment 7 brief, which stays in history at tag `a7`. Written by Claude. The learning objectives, exercise designs and tutorial prose in `teach/` are written by Claude as well, and the documents say so. Every approval is made in advance by Claude through `A9-RUNBOOK.md`. The student's own checks (the playtest, the debug view, the tryout, the fresh-clone walkthrough) are pending until the student records them. Committed before the first Claude Code build prompt. Dated revisions go at the bottom; the text above them stays as committed. References marked (verify) are checked by Claude Code in Phase 1 and corrected by a dated revision, never by editing this text.
 
-## Asset list
+## The technique
+**A finite state machine (FSM) for the zombies' decisions.** Five explicit states (`IDLE`, `ALERT`, `CHASE`, `ATTACK`, `DEAD`) and a transition table evaluated on a fixed decision tick. It is worth teaching because it is the smallest technique that shows every idea game AI rests on: state, condition, transition, time in a state, and the flicker bug you get from a single threshold.
 
-| ID | What it is | Storyboard panel |
+**Where it works in DERELICT:** the zombie's decision layer in `godot/game3d/zombie.gd` (verify), which today chases and attacks from the moment it spawns, with no explicit "noticed you" stage. The FSM replaces that implicit logic with the five states above. Movement stays on the existing `NavigationAgent3D` code and the existing attack stays as it is: the FSM decides which of them runs. Wave zombies start in `CHASE`, so their behaviour is unchanged and pinned. Sentry zombies (the ambush squad spawned when the security door opens, `game.gd` `AMBUSH_SIZE`, verify) start `IDLE` and wake by the rules below. Phase 2 decides which of these starts `IDLE` after the baseline shows what the earlier tests count; no earlier test result may change.
+
+**Not built into Godot:** Godot has no FSM node. `AnimationTree`'s state machine is a different tool, for animation. The existing chase uses the built-in `NavigationAgent3D`, which is not the technique being taught.
+
+## The learner
+A Godot programmer who has written scripts and scenes but never written game AI. They know variables, functions, `_physics_process` and signals, and they do not know what a state machine, a decision tick or hysteresis is. They have not taken this course.
+
+## Learning objectives
+After the tutorial, the learner can:
+1. **O1:** represent a character's behaviour as explicit states and make a transition on a distance condition. → Exercise 1, check `ex1_notice.gd`.
+2. **O2:** stop a state machine flickering at a boundary by using two different thresholds (hysteresis). → Exercise 2, check `ex2_hysteresis.gd`.
+3. **O3:** use time spent in a state to delay a transition and to rate-limit an action. → Exercise 3, check `ex3_timers.gd`.
+4. **O4:** say what a decision tick is, why decisions need not run every frame, and what it costs. → Not headless-checkable; shown by the report, the tutorial's cost section and the tryout.
+
+## The implementation specification
+**The rules**, evaluated once per decision tick (`DECISION_INTERVAL` 0.1 s, accumulated in `_physics_process`, so every sixth tick at 60 fps). `distance` is the horizontal distance to the player:
+| State | Leaves when | To |
 |---|---|---|
-| CHAR-IDLE | Player idle, flashlight on | 2, 3 |
-| CHAR-WALK | Player walking | 2, 7 |
-| CHAR-RUN | Player running | (available if the slice uses it) |
-| CHAR-AIM | Player raising weapon | 4 |
-| CHAR-SHOOT-FOLLOWTHROUGH | Player post-shot recoil | 5 |
-| CHAR-HURT | Player flinch | 6 |
-| CHAR-GRABBED-FAIL | Player grabbed / fail state | 6 |
-| CHAR-RECOVER | Player recovering after a hit | 7 |
-| CHAR-CELEBRATE | Player at successful extraction | 9 |
-| ZOMBIE-SHAMBLE | Infected, approaching/alive state | 4, 8 |
-| ZOMBIE-DOWN | Infected, defeated state | 5 |
-| ENV-FACTORY-FLOOR | Background/tile set, main room | 2 |
-| SFX-SHOT | Weapon fire (action) | 5 |
-| SFX-DOWN | Infected defeated (success) | 5 |
-| SFX-HURT | Player hit (failure) | 6 |
-| SFX-CLEAR | Extraction reached (completion) | 9 |
-| MUS-LOOP | Exploration music loop | 2, 7, 9 |
+| any | the zombie is not alive | `DEAD` |
+| `IDLE` | `distance <= NOTICE_RANGE` (8.0 m) | `ALERT` |
+| `ALERT` | `distance > LOSE_RANGE` (12.0 m); else after `ALERT_TIME` (0.5 s) in the state | `IDLE`; else `CHASE` |
+| `CHASE` | `distance > LOSE_RANGE`; else `distance <= ATTACK_RANGE` (1.5 m) | `IDLE`; else `ATTACK` |
+| `ATTACK` | after `ATTACK_COOLDOWN` (1.0 s): `distance <= ATTACK_RANGE` swings again, otherwise | `ATTACK` (a new swing); else `CHASE` |
+`NOTICE_RANGE` < `LOSE_RANGE` is the hysteresis: a player standing between 8 m and 12 m never makes the zombie flicker. The game values `ATTACK_RANGE` and the swing itself come from the existing zombie code (verify); only the thresholds above are new.
 
-## Event-to-sound map
+**Observable rules (R1–R7):** R1 an `IDLE` zombie becomes `ALERT` within one decision tick of the player coming within 8 m, and not before. R2 it stays `IDLE` at 8.01 m and beyond. R3 `ALERT` lasts `ALERT_TIME` within one decision tick, then `CHASE`. R4 a player standing between 8 m and 12 m makes no state change (hysteresis); beyond 12 m the zombie returns to `IDLE`. R5 swings are at least `ATTACK_COOLDOWN` apart. R6 a dead zombie is `DEAD` and does nothing. R7 wave zombies start in `CHASE` and behave as before (the pins).
+**The clock:** decisions run on a timer driven from `_physics_process`; movement stays on its existing tick.
+**Debug view:** a billboard `Label3D` above each zombie shows its state name and colour (grey `IDLE`, yellow `ALERT`, red `CHASE`/`ATTACK`), plus a flat ring on the floor at `NOTICE_RANGE` for each `IDLE` zombie. A new input action `toggle_ai_debug`, bound to F3 (verify F3 is unused), shows and hides it. The view is off by default and off while timing.
+**More than one scenario:** (1) the game's wave zombies (start `CHASE`), (2) sentry zombies (start `IDLE`, wake by distance), and in the teaching projects (3) `arena_open.tscn` and (4) `arena_wall.tscn`, where a wall sits between the zombie and the player.
 
-| Sound | Triggers on | Anti-double-trigger method |
-|---|---|---|
-| SFX-SHOT (action) | Player fires | One-shot per discrete fire input, gated by a short per-shot cooldown on the weapon — not re-fired while the button is merely held |
-| SFX-DOWN (success) | An infected's state flips alive → defeated | Fires once on that state transition only, not on every frame the infected stays defeated |
-| SFX-HURT (failure) | An infected successfully touches the player | A brief invulnerability window (~1s) after a hit blocks a second trigger from the same or another infected during that window |
-| SFX-CLEAR (completion) | Player enters the extraction trigger zone | Fires once on zone-enter (`body_entered`), guarded by a boolean flag so re-entering the zone doesn't refire it |
+**Boundaries:** player movement, collision, input mapping (apart from the one new debug action), the A7 game-state authority (`HudAnim`), the A5 shaders, the A6 effects and their drivers, the animations, and every earlier test and its expectation stay unchanged. The FSM reads game state and never writes the player's.
 
-## Music behavior
-Plays continuously during exploration. **Pause:** pauses with the game, no separate handling needed. **Failure:** not interrupted — SFX-HURT itself communicates the failure. **Success/end:** fades out over ~1–2 seconds as SFX-CLEAR plays, so the session's end is clear even muted (the lit extraction point backs this up visually).
+**Evidence split:**
+| Rule | Checked by |
+|---|---|
+| R1–R6 | headless tests driving the real loop (`test_zombie_fsm_rules.gd`), seeded, `--fixed-fps` pinned, player moved by `Input.parse_input_event`, never calling the decision function directly |
+| R7 | the pins, committed before the change and re-run after |
+| FSM is the only writer of the state | structure test |
+| Debug view shows the state the tests assert | the student's eyes, plus a strip read by Claude |
+| Cost | the cost script |
 
-## Must remain unchanged
-N/A for this assignment — this is a new project, not an extension of an existing one. (If later reusing any Assignment 1 structure, e.g. a pause-menu pattern, note it here and credit it in SOURCES.md.)
+**Budget:** CPU time for the FSM decision layer at most 0.02 ms per zombie per frame at 30 zombies, at 60 fps, measured headless as in the A6 method (empty-scene baseline, 60 warm-up frames, 300 timed frames, three repeats in fresh processes, all `--fixed-fps 60`, debug view off).
 
-## Predicted failure cases
+## The exercise plan
+Both `teach/starter/` and `teach/solution/` open on their own. They hold `scripts/zombie_fsm.gd` (the file the learner edits), `scripts/agent.gd` (movement and the swing counter), `scripts/debug_view.gd`, two arena scenes and a seeded test player, with greybox shapes only. In the starter, `zombie_fsm.gd`'s `decide()` parses and runs but returns the current state, so each check fails on an assertion.
+| Exercise | Starter provides | Learner writes | The check asserts | Message a typical wrong answer produces |
+|---|---|---|---|---|
+| 1 Notice the player (O1) | the enum, constants, `decide()` stub, the debug label | the `IDLE → ALERT` transition on `distance <= NOTICE_RANGE` | `IDLE` at 10 m for 1 s; `ALERT` within one decision tick of crossing 8 m | "IDLE → ALERT never happened: the player stood 6.0 m away for 30 ticks and the zombie stayed IDLE. Check how `decide()` compares `distance` with `NOTICE_RANGE`, and whether it returns a new state or just the current one." |
+| 2 Don't flicker (O2) | Exercise 1 solved | `LOSE_RANGE` handling for `ALERT` and `CHASE` | no `IDLE` return while the player stays between 8 m and 12 m; at most 2 state changes while the player oscillates 7.5 ↔ 8.5 m; `IDLE` beyond 12 m | "The zombie changed state 9 times while the player moved between 7.5 m and 8.5 m. A single threshold flickers; give 'lose interest' a larger distance than 'notice'." |
+| 3 Time in a state (O3) | Exercises 1 and 2 solved, `time_in_state` and `since_attack` in the context | `ALERT → CHASE` after `ALERT_TIME`; the attack cooldown | `ALERT` lasts 0.5 s ± one tick; swings at least 1.0 s apart over 5 s adjacent (4 or 5 swings) | "The zombie swung 33 times in 5 s. Swings should be at least ATTACK_COOLDOWN (1.0 s) apart: compare `since_attack` before returning ATTACK." |
+Wrong-reason failures (a `SCRIPT ERROR`, a missing node) do not count; the runbook records both runs for every check.
 
-**1. Generated poses drift from the reference between separate generations.**
-*Check:* overlay each new pose against `reference.png` and `silhouette.png` at the same scale before accepting it.
+## Predicted learner challenges (compared with the tryout in `teach/REPORT.md`)
+1. Using `<` instead of `<=` (or comparing a squared distance with an unsquared range), so the zombie wakes one tick late or never.
+2. Not seeing flicker until they watch the debug view, because a count can reach the right total while the label strobes.
+3. Putting the timer in `_process` instead of `_physics_process`, or forgetting to reset `time_in_state` on entry, so `ALERT` lasts the wrong time.
+4. Returning a new state from `decide()` but never assigning it, so the stub and a nearly right answer look alike.
+5. Reading the check's failure message as "the project is broken" rather than "my transition is wrong".
 
-**2. A sound fires more than once for a single event** — holding the fire button double-triggers SFX-SHOT, or standing inside an infected's hit-zone for several frames re-triggers SFX-HURT.
-*Check:* a scripted repeated-input test logging trigger count per event over a fixed number of ticks.
+## Predicted failures in the implementation, each with its check
+1. **Two authorities over the zombie's movement** (the old chase and the FSM both move it). Check: structure test (one writer) and a state-order assertion.
+2. **Decisions depend on the frame rate.** Check: the rule tests run at 30, 60 and 144 fps.
+3. **Wave behaviour changes.** Check: the pins (R7) and the earlier suites at baseline.
+4. **A debug label outlives its zombie.** Check: the test frees a zombie and asserts the label is gone.
+5. **Nondeterminism** from unseeded randomness (weapon spread, spawn jitter). Check: seeded `RandomNumberGenerator` instances, fixed spawn positions and a repeat-run equality assertion.
+6. **A check passes on the starter.** Check: the starter runs record a FAIL on an assertion for every check, and `git diff teach/starter/` shows no solution code.
 
-**3. The music loop (MUS-LOOP) clicks or gaps at its seam.**
-*Check:* listen to at least three consecutive loop repetitions back to back.
-
-**4. The player or infected becomes hard to see against the deliberately dark environment** — a real risk given the art direction's near-total-darkness choice.
-*Check:* an in-engine screenshot at actual game resolution, compared against the silhouette test, confirming both characters read against the real background, not just in isolation.
+## Brief answers
+1. **Built into Godot?** The FSM is not. Godot has no state-machine node for game logic, and `AnimationTree`'s state machine animates; it does not decide. The tutorial still shows what the existing chase does underneath: `NavigationAgent3D` produces a path and a velocity, and the tutorial's `agent.gd` moves toward the player in a straight line by hand.
+2. **Which clock, and the cost:** a 0.1 s decision timer, driven by `_physics_process`, so decisions run every sixth physics tick at 60 fps and cost nothing on the other five. At 30 zombies that is five decisions per tick on average, each a handful of comparisons.
+3. **What makes it deterministic:** seeded `RandomNumberGenerator` instances for anything random, `--fixed-fps` pinned, fixed spawn positions, and the player moved by real input events through the loop. The decision logic itself has no randomness.
+4. **Headless versus human:** O1–O3 are verifiable by a check (the transitions, the thresholds and the timers). O4, and whether the failure messages teach, can only be shown by a real learner.
 
 ## Revisions
+(Dated entries below. The text above stays as committed.)
 
-### 2026-10-07 — scope cuts and build decisions
-- CHAR-RUN left out of the final state list; walk alone covers the "movement changed" read.
-- The flashlight/darkness mechanic in CONCEPT.md's art direction was not built in this slice — the room is lit normally. This means predicted failure case #4 (readability in the dark) can't be tested; mark it not-tested in TEST-REPORT.md, not fixed.
-- Re-grab: the zombie is shoved back at the moment of the grab and can walk back and re-grab if the player stands still through GRABBED-FAIL+RECOVER+invulnerability (~2.8s from the grab; the player can walk away for the last ~1.5s of it). An alternative (holding on until the player breaks free) was proposed and not built, for time. Current behavior is kept; flag as a known limitation if it feels punishing in playtest.
-- The asset-list panel numbers here are off by one against STORYBOARD.md (from trimming 9 panels to 7 earlier) and reference panels 8-9, which no longer exist. Left uncorrected for time — STORYBOARD.md's numbers are what the build actually follows.
+### 2026-12-12 — reference check (Claude Code, Phase 1)
 
-## Assignment 3 — first 3D assets
+Checked against `b55976e` (`refs/heads/a8-pitch`, the base of `a9-ai`; the game files are those of `a7`).
 
-**Scope note:** DERELICT's gameplay is 2D top-down and is untouched by this assignment. These three assets live in a separate 3D showcase scene (floor, one light, one camera) added to this repository, per the assignment's explicit allowance that a 2D game's 3D assets don't need to connect to the game yet. Asset IDs below use a PROP-/ENV-/PICKUP- prefix to keep them distinct from the 2D game's CHAR-/ZOMBIE- IDs.
+- **(verify) the decision layer, `godot/game3d/zombie.gd`:** correct file. The decision layer is `_tick_state()` (`zombie.gd:115-140`), called every physics frame from `_physics_process()` (`:85-99`). It is not wholly implicit: the zombie already has `enum State { RISING, CHASE, WINDUP, RECOVER, DEAD }` (`:27`), but no "noticed you" stage. Each zombie rises out of the floor for `RISE_TIME` 0.7 s (`:25`, `:119-123`) and then chases, so "chases from the moment it spawns" means from the end of the 0.7 s rise. Today `state` has three writers: `_tick_state()` (`:123`, `:126`, `:135`, `:140`), `hit()` (`:227-230`, a hit cancels a wind-up into a 0.3 s recover) and `_die()` (`:236`).
+- **Movement today:** `_chase_velocity()` (`:143-170`): the `NavigationAgent3D` path, a straight line inside 3 m, and a 0.7 s sidestep when stuck. It runs only in `CHASE` (`:90`). Randomness uses the global RNG: `_walk_phase` (`:41`), repath jitter (`:164`), sidestep side (`:150`), ammo drop (`:245`), and in `waves.gd` the spawn jitter (`:75`) and runner choice (`:40`).
+- **(verify) `ATTACK_RANGE` and the swing:** there is no single attack range. Each type has its own `reach`: 1.35 m shambler, 1.2 m runner (`zombie.gd:15-16`). A swing starts when the horizontal distance is under `reach` and the zombie is not staggered (`:125`); it winds up for `windup` (0.5 s shambler, 0.25 s runner), strikes if the player is within `reach + 0.45` (`:133`), then recovers for `ATTACK_COOLDOWN := 0.9` s (`:24`, `:136`). The game's swing cycle is therefore `windup + 0.9` = 1.4 s (shambler) or 1.15 s (runner). **Decision:** in the game, `ATTACK_RANGE` is the existing per-type `reach`, and the FSM's attack cooldown is the existing swing cycle (`windup + ATTACK_COOLDOWN`), which is at least 1.0 s, so R5 holds as written; the constant `ATTACK_COOLDOWN` keeps its existing name and meaning (the recover time). The 1.5 m and 1.0 s values in the rules table are used as written in the teaching projects (`teach/`), where there is no existing code to preserve.
+- **(verify) `AMBUSH_SIZE`:** `game.gd:24` (`const AMBUSH_SIZE := 8`), used at `game.gd:150` (`waves.ambush("Control Room", AMBUSH_SIZE)` in `_on_door_opened()`), which spawns through `waves.gd:81-85`.
+- **Which zombies start `IDLE` (the decision the text gives to "Phase 2"):** the baseline (A9-LOG.md Phase 0) counts zombies in one place, `game3d_smoke_test.gd:100`, which asserts `alive_count() >= zombies0 + AMBUSH_SIZE` after the door opens: a count, independent of the start state. Every other test spawns through `waves.spawn_zombie()` and expects a chaser. So **only the ambush squad (`waves.ambush()`) starts `IDLE`**; waves and every existing `spawn_zombie()` caller get `CHASE`. `spawn_zombie()` gains an optional `sentry := false` argument.
+- **(verify) F3 is unused:** correct. `project.godot`'s input map has `move_up/down/left/right`, `aim`, `fire`, `toggle_music`, `toggle_sfx`, `reload`, `pause`, `flashlight`, `interact`; no F3 event, and no script reads `KEY_F3`. `toggle_ai_debug` is bound to physical F3 (`4194334`).
+- **The decision tick versus today's per-frame checks:** today `CHASE → WINDUP` and the next swing after `RECOVER` are checked every physics frame. Under the brief's 0.1 s decision tick they wait for the next tick, so they can start up to one decision interval (0.1 s) later. "Behave as before (the pins)" is read with that tolerance: the Phase 3 pins measure today's behaviour and allow the onset of a swing, and the gap between swings, to be up to one decision interval later (plus two frames of measurement slack). Nothing else is given a tolerance.
+- **Death is immediate:** existing tests check `not z.is_in_group("zombies")` on the same frame as the killing hit (`game3d_smoke_test.gd:182`, `:186`). So the killing hit runs one decision step at once, outside the timer; the "any: not alive → `DEAD`" rule makes the transition. The FSM step stays the only writer of `state`.
+- **The rise:** the 0.7 s rise stays as a spawn animation, not a state. A wave zombie is `CHASE` from spawn; neither movement nor decision ticks run until the rise ends, as today (no zombie swings while rising).
+- **Player dead:** today a zombie stands still once the player is dead (`:90`, `:125`). The FSM keeps that: while the player is not alive, decisions hold the current state (only the `DEAD` rule applies) and nothing moves.
 
-### 1. PROP-SUPPLY-CRATE
-- **In-scene role:** a scavengeable supply crate prop, shown in the 3D showcase scene.
-- **Size:** 0.5 m × 0.5 m × 0.5 m — scaled against the player capsule's rough human proportions, so it reads as a carryable crate.
-- **Origin:** centre of the underside, so it sits flush on a floor.
-- **Look:** a single box body with two thin cuboid straps across it. Flat materials: wood-brown body (~0.40, 0.24, 0.12 base colour), dark-gray metal straps (~0.08, 0.08, 0.08, slightly metallic).
-- **Budget:** ≤100 triangles.
+### 2026-12-12 — wave zombies never lose the player (Claude Code, Phase 5; approved by Claude, pre-authorised in A9-RUNBOOK.md)
 
-### 2. ENV-RUSTED-BARREL
-- **In-scene role:** environment set-dressing — an industrial barrel for the derelict site.
-- **Size:** 0.6 m diameter × 0.9 m tall.
-- **Origin:** centre of the underside.
-- **Look:** a single cylinder with a low segment count (8-12 sides, not Blender's 32 default) so it reads as round without wasting budget. Flat rust-orange material, matching CONCEPT.md's existing decay palette.
-- **Budget:** ≤200 triangles — the only curved primitive of the three, so it gets the largest share.
+The rules table sends `ALERT` and `CHASE` to `IDLE` when `distance > LOSE_RANGE`. Applied to every zombie, that breaks R7: the wave director spawns zombies 9 to 26 m from the player (`waves.gd` `MIN_SPAWN_DIST` / `MAX_SPAWN_DIST`), and before A9 they hunted the player from any distance. The Phase 5 cost run showed it (18 of 30 wave zombies standing `IDLE` beyond 12 m), and the pins had not: they spawned at 10 m or less. A pin was added (`test_pins_zombie.gd` E: a zombie spawned 19 m away keeps closing in for 3 s); it passes on the pre-FSM code (`6aa09d8`) and failed on `7b4b4e2`. **Change:** the lose-interest distance is read from the decision context, `lose_range`: `LOSE_RANGE` (12 m) for a sentry, no limit for a wave zombie. The rule text is unchanged for sentries, which are the zombies R1–R4 are about; the teaching projects use `LOSE_RANGE` as written.
 
-### 3. PICKUP-MEDKIT
-- **In-scene role:** a collectible medical-supply pickup.
-- **Size:** 0.3 m × 0.2 m × 0.15 m.
-- **Origin:** centre of the underside.
-- **Look:** a box with a flattened lid and a simple cross (two thin crossed cuboids) on top. Flat cream case, red cross — deliberately high-contrast so it reads as a pickup.
-- **Budget:** ≤150 triangles.
+### 2026-12-12 — the first decision (Claude Code, Phase 5; approved by Claude, pre-authorised in A9-RUNBOOK.md)
 
-### Predicted failure cases
-1. **An asset arrives lying on its side or rotated unexpectedly.** Check: after import, confirm each asset's Godot rotation reads 0,0,0, and that it visually stands upright.
-2. **Scale isn't applied in Blender before export, so the asset is wrong by a large factor (e.g. ×10) in Godot.** Check: apply all transforms (Ctrl+A → All Transforms) before export; Godot's node scale should read 1,1,1.
-3. **The origin sits at the object's centre instead of its base, so it floats or sinks into the floor.** Check: place each asset on the Godot floor plane and look from the side for a gap or clipping.
-4. **The MCP server doesn't connect within a short time-boxed attempt.** Check/outcome: it connected cleanly (see FRICTIONAL.md) — this case didn't occur, kept here since it was a genuine prediction made beforehand.
+A zombie takes its first decision on the first physics tick after its 0.7 s rise, then one every `DECISION_INTERVAL`, offset by its `decision_phase` (spawn order mod 6) so a pack spreads its decisions over six ticks. Reason: with the phase applied from the start, the first decision could come up to 0.1 s after the rise, and the A7 test `test_hud_anim_state.gd` ("the player died mid-reload through real zombie contact", which needs a zombie spawned next to the player to strike within the 1.25 s reload) failed once in a full run. The pre-A9 code checked for a swing on the first tick after the rise, so this restores that onset; no rule changes.
 
-### Revisions
-(dated entries go here as the build proceeds)
+### 2026-12-12 — exercise design as built (Claude Code, Phase 6; approved by Claude, pre-authorised in A9-RUNBOOK.md)
 
-#### 2026-10-15 — PROP-SUPPLY-CRATE built in Blender (not yet exported)
-- Built via the Blender MCP in a cleared scene (default cube, light and camera deleted; units metric, metres, scale 1.0). No asset libraries or generators used.
-- Single object `SupplyCrate`: body box plus two strap boxes, joined. Rotation and scale applied — rot 0,0,0, scale 1,1,1, origin at base centre (0,0,0).
-- Size exactly 0.5 × 0.5 × 0.5 m. To hit that exactly, the straps fit inside the cube: the body is 0.50 × 0.48 × 0.49 m and the straps (0.06 m wide, at x = ±0.15) sit 1 cm proud on the top and ±Y faces. Straps run over the top and down the front/back; the ±X sides are plain.
-- 36 triangles (budget ≤100). Materials: `M_Crate_Wood` (0.40, 0.24, 0.12, roughness 0.8), `M_Crate_Strap` (0.08, 0.08, 0.08, metallic 0.3, roughness 0.5).
-- Known limitations: the parts are overlapping closed shells, not one merged surface, so some strap faces are hidden inside the body (counted in the 36). Strap and body bottoms are coplanar at z = 0 and may z-fight when seen from below (not visible on a floor).
-- Open question: in Material Preview the wood reads as light tan, because the brief's colour values are applied as linear. If they were meant as sRGB, the body should be darker — to judge by eye.
-- Not yet verified: export, Godot import (predicted failure cases 1–3), final render, showcase scene (floor, light, camera not built yet). The .blend file is not saved.
-- Colour fix (resolves the open question above): the brief's RGB values are sRGB colour-picker values. Converted sRGB → linear with the standard formula before setting Base Color: `M_Crate_Wood` (0.40, 0.24, 0.12) → linear (0.1329, 0.0470, 0.0134); `M_Crate_Strap` (0.08, 0.08, 0.08) → linear (0.0072, 0.0072, 0.0072). Round-trip back to sRGB matches exactly; re-rendered in Material Preview, it now reads as darker wood-brown with near-black straps. All future asset colours in this project get the same conversion.
-
-#### 2026-10-15 — ENV-RUSTED-BARREL built in Blender (not yet exported)
-- Built in its own file, `tools/blender/rusted_barrel.blend`, from a cleared scene (units metric, metres, scale 1.0); `supply_crate.blend` left untouched. No asset libraries or generators used.
-- Single object `RustedBarrel`: one 12-sided cylinder. Rotation and scale applied — rot 0,0,0, scale 1,1,1, origin at base centre (0,0,0).
-- Size 0.6 × 0.6 × 0.9 m (radius 0.3, height 0.9), base at z = 0. 44 triangles (budget ≤200), counting the two 12-gon caps as triangulated. 0 non-manifold, 0 boundary edges, 0 loose verts.
-- Material `M_Barrel_Rust`: the brief gives no numeric value, so a muted rust-orange was chosen — sRGB (0.52, 0.28, 0.15) ≈ `#854726`, converted to linear (0.2330, 0.0637, 0.0196); roughness 0.9, metallic 0. Not yet approved; easy to change.
-- Known limitations: flat-shaded, so the 12 facets are visible on the sides. Caps are n-gons; the triangle count assumes they triangulate on export (unchecked).
-- Not yet verified: export, Godot import (predicted failure cases 1–3), final render, showcase scene.
-
-#### 2026-10-15 — PICKUP-MEDKIT built in Blender (not yet exported)
-- Built in its own file, `tools/blender/medkit.blend`, from a cleared scene (units metric, metres, scale 1.0); `supply_crate.blend` and `rusted_barrel.blend` left untouched. No asset libraries or generators used.
-- Single object `Medkit`: case (0.30 × 0.20 × 0.12 m), flattened lid inset 1 cm per side (0.28 × 0.18 × 0.02 m), and a cross of two thin crossed cuboids on top (0.12 × 0.04 × 0.01 m and 0.04 × 0.12 × 0.01 m), joined. Rotation and scale applied — rot 0,0,0, scale 1,1,1, origin at base centre (0,0,0).
-- Size exactly 0.3 × 0.2 × 0.15 m, base at z = 0. 48 triangles (budget ≤150). 0 non-manifold, 0 boundary edges, 0 loose verts.
-- Materials (brief gives no numeric values, so these were chosen; not yet approved): `M_Medkit_Cream` sRGB (0.90, 0.86, 0.74) ≈ `#E6DBBD` → linear (0.7874, 0.7106, 0.5071), roughness 0.6; `M_Medkit_Red` sRGB (0.75, 0.10, 0.10) ≈ `#BF1A1A` → linear (0.5225, 0.0100, 0.0100), roughness 0.5. Lid and cross proportions are also choices, not from the brief.
-- Known limitations: the parts are overlapping closed shells, so some faces are hidden inside (counted in the 48). The two cross bars' top faces are coplanar where they overlap (same material, so any z-fighting should be invisible — unchecked in Godot). The cross is only 1 cm tall, so it's a thin sliver from front/side views. In Material Preview the cream reads slightly gray-white, likely from AgX and preview lighting rather than the stored values.
-- Not yet verified: export, Godot import (predicted failure cases 1–3), final render, showcase scene.
-
-#### 2026-10-15 — colours approved; assets exported; Godot 3D showcase scene built
-- Colours approved as built: barrel rust sRGB (0.52, 0.28, 0.15); medkit cream sRGB (0.90, 0.86, 0.74) and red sRGB (0.75, 0.10, 0.10). Medkit lid/cross proportions were not part of this approval.
-- Exported each asset to `godot/assets/3d/` (`supply_crate.glb`, `rusted_barrel.glb`, `medkit.glb`; glTF binary, +Y up, transforms applied). Inspected the GLBs directly: node rotation 0, scale 1, base at y = 0, sizes match the brief, triangles 36 / 44 / 48 (barrel caps triangulated as assumed), base colours round-trip to the brief's sRGB values. `.blend` sources unchanged.
-- Showcase scene `godot/scenes/showcase_3d.tscn`: 4 × 3 m concrete-gray floor at y = 0, one DirectionalLight3D (shadows on), one Camera3D; crate, barrel and medkit in a row at x = −1, 0, +1. No WorldEnvironment, to keep to "one light". Godot's albedo colour is sRGB, so the floor gray is entered as-is.
-- Predicted failure cases 1–3 checked by `godot --headless --path godot res://tests/showcase_3d_test.tscn`: every asset and its mesh node reads rotation 0,0,0 and scale 1,1,1, sits on the floor within 1 mm, matches its brief size, and is within its triangle budget. Exit code 0, 0 failures. A windowed run with `-- --shot=<png>` saved a 1280×720 screenshot: all three stand upright on the floor with shadows.
-- Build note: the first camera transform was written in the wrong order and pointed at the sky; replaced with explicit position/rotation before the passing screenshot.
-- Known limitations: at this camera distance the medkit's red cross is only a few pixels, so it doesn't yet read strongly as a pickup (camera closer or taller cross would help). Headless runs print the project's known harmless MUS-LOOP leak warning at exit (see `audio_director.gd`). Not checked in the Godot editor itself.
-
-#### 2026-10-15 — medkit proportions approved; cross enlarged; showcase camera lowered angle
-- Medkit case and lid proportions approved as built (case 0.30 × 0.20 × 0.12 m, lid 0.28 × 0.18 × 0.02 m inset 1 cm per side).
-- Cross enlarged so it reads as a pickup: equal arms 0.14 m long × 0.045 m wide (was 0.12 × 0.04), still 1 cm tall so the medkit stays exactly 0.15 m. Overall size 0.3 × 0.2 × 0.15 m, origin, rot 0 / scale 1, 48 triangles and approved colours all unchanged — checked in Blender and in the re-exported `medkit.glb`.
-- Showcase camera moved from (0, 1.3, 2.6) at −20° pitch to (0, 1.6, 2.0) at −35°: the shallow angle hid the medkit's top, and the bigger cross alone barely helped. The cross now reads clearly in the 1280×720 screenshot; the barrel top and crate straps also show more.
-- `showcase_3d_test` still passes (exit 0, 0 failures).
+- **One starter, worked in order.** The runbook allowed per-exercise starters or one starter with a note; one starter was chosen. The learner does Exercises 1, 2 and 3 in the same `zombie_fsm.gd`. The Exercise 2 and 3 checks first wake the zombie with the learner's Exercise 1 code and, if it does not wake, fail with "Do Exercise 1 first (run ex1_notice.gd)".
+- **The swing is an action, not a state.** `zombie_fsm.gd` has a second small function, `should_swing(state, ctx)`, called after `decide()` on each decision tick; the agent counts a swing each time it returns true. The starter's version returns `state == State.ATTACK` (a swing every tick); Exercise 3 adds the cooldown there. This keeps O3's "rate-limit an action" checkable: with `decide()` alone, staying in `ATTACK` through the cooldown and swinging again could not be told apart. The Exercise 3 message therefore reads "…compare `since_attack` with ATTACK_COOLDOWN in `should_swing()` before swinging" instead of "…before returning ATTACK". Exercise 3 also asks for `CHASE → ATTACK` within `ATTACK_RANGE` and `ATTACK → CHASE` outside it, which the table's "Learner writes" column did not list and the swing needs.
+- **Exercise 1 also asks for exactly 8.0 m.** The check holds the player at 10 m, then 8.01 m, then exactly 8.0 m, so `<` instead of `<=` (predicted challenge 1) gets its own message; it runs in both `arena_open.tscn` and `arena_wall.tscn` (the rule is distance, not sight).
+- **The checks move a scripted test player** (`place_at`, `walk_to` in `test_player.gd`) and switch the zombie's movement off so only the player changes the distance. `Input.parse_input_event` is used by the game's rule tests, as the evidence table says; in the teaching projects WASD works for a learner at the keyboard, and F4 toggles a seeded wander.
+- **The debug view is on by default in the arenas** (F3 toggles it), because the learner needs to see flicker (predicted challenge 2). In the game it stays off by default.

@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+-- arena_open.tscn --
+  ok: IDLE for 1 s with the player at 10.00 m
+  ok: IDLE for 1 s with the player at 8.01 m
+  player now 8.0000 m away (NOTICE_RANGE 8.0 m)
+ASSERTION FAILED: IDLE → ALERT never happened: the player stood 6.0 m away for 30 ticks and the zombie stayed IDLE. Check how `decide()` compares `distance` with `NOTICE_RANGE`, and whether it returns a new state or just the current one.
